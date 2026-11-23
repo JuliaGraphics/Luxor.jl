@@ -665,7 +665,7 @@ function textlines(s::T where {T<:AbstractString}, width::Real; rightgutter=5)
         if (widthofword + spacewidth) > spaceleft
             # start a new line
             push!(result, strip(join(currentline)))
-            currentline = []
+            currentline = String[]
             spaceleft = textwidth
         end
         if endswith(word, "-")
@@ -676,6 +676,11 @@ function textlines(s::T where {T<:AbstractString}, width::Real; rightgutter=5)
         spaceleft -= (wordextents[5] + spacewidth)
     end
     push!(result, strip(join(currentline)))
+
+     # nothing (no usable font): return the text unwrapped
+    if all(isempty, result) && !isempty(strip(s))
+        result = [String(strip(s))]
+    end
 
     # strip trailing spaces
     for i in eachindex(result)

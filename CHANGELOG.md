@@ -1,5 +1,15 @@
 # Changelog
 
+## [v4.7] - forthcoming
+
+### Added
+
+### Changed
+
+- fixed `textfit()` bug
+
+---
+
 ## [v4.6] - 2026-11-07
 
 ### Added
