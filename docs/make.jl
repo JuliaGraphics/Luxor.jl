@@ -52,6 +52,7 @@ makedocs(
             "Make animations"                  => "howto/animation.md",
             "Snapshots"                        => "howto/snapshots.md",
             "Interactive graphics and Threads" => "howto/livegraphics.md",
+            "Simple charts"                    => "howto/charts.md",
         ],
         "Explanations" => [
             "Basic concepts"                 => "explanation/basics.md",

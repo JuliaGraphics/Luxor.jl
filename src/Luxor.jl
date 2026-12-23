@@ -14,6 +14,7 @@ using FileIO
 using Base64
 using Cairo
 using Colors
+using ColorSchemes
 using Dates
 using FFMPEG
 using Rsvg
@@ -64,7 +65,7 @@ include("juliagraphics.jl")
 include("colors_styles.jl")
 include("images.jl")
 include("animate.jl")
-include("bars.jl")
+include("charts.jl")
 include("bezierpath.jl")
 include("mesh.jl")
 include("Boxmaptile.jl")
@@ -137,7 +138,7 @@ export Drawing,
     gettranslation, setmode, getmode, GridHex, GridRect, nextgridpoint, 
     EquilateralTriangleGrid, Table,
     highlightcells, getcells, markcells, readpng, readsvg, placeimage, placeeps,
-    svgstring, julialogo, juliacircles, barchart, mesh, setmesh, add_mesh_patch, mask,
+    svgstring, julialogo, juliacircles, barchart, linechart, mesh, setmesh, add_mesh_patch, mask,
 
     # animation
     Movie, Scene, animate, lineartween, easeinquad, easeoutquad, easeinoutquad,

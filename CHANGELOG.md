@@ -4,6 +4,9 @@
 
 ### Added
 
+- ColorSchemes dependency
+- charts
+
 ### Changed
 
 - fixed `textfit()` bug

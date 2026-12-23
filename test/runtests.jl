@@ -2,6 +2,7 @@ using Test
 using Random
 using Luxor
 using Aqua
+using ColorSchemes
 
 Random.seed!(42)
 
