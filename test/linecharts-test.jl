@@ -11,7 +11,7 @@ Random.seed!(42)
     r = linechart([1, 4, 2, 8])
     @test length(r.positions) == 1
     @test length(r.positions[1]) == 4
-    @test all(p -> isinside(p, r.plotbox), r.positions[1])
+    @test all(p -> isinside(p, r.chartbox), r.positions[1])
     @test r.positions[1][1] ≈ r.topoint(1, 1)
     # y increases upwards
     @test r.positions[1][4].y < r.positions[1][1].y
@@ -20,8 +20,8 @@ Random.seed!(42)
     # the chart stays inside its boundingbox
     bbox = BoundingBox(Point(-100, -80), Point(100, 80))
     r = linechart(rand(10), boundingbox=bbox, title="t", xlabel="x", ylabel="y")
-    @test isinside(r.plotbox.corner1, bbox)
-    @test isinside(r.plotbox.corner2, bbox)
+    @test isinside(r.chartbox.corner1, bbox)
+    @test isinside(r.chartbox.corner2, bbox)
 
     # shapes of input
     @test length(linechart([[1, 2], [3, 4, 5]]).positions) == 2
@@ -111,8 +111,8 @@ end
     big = linechart(1:5, rand(5), boundingbox=bbox, title="t", xlabel="x", ylabel="y", legend=["a"],
         titlefont=24, axisfont=("DejaVu Serif", 16), tickfont=14, legendfont="DejaVu Sans", pointlabelfont=12)
     # larger fonts take space from the plot area
-    @test big.plotbox.corner2.y - big.plotbox.corner1.y < base.plotbox.corner2.y - base.plotbox.corner1.y
-    @test big.plotbox.corner2.x - big.plotbox.corner1.x < base.plotbox.corner2.x - base.plotbox.corner1.x
+    @test big.chartbox.corner2.y - big.chartbox.corner1.y < base.chartbox.corner2.y - base.chartbox.corner1.y
+    @test big.chartbox.corner2.x - big.chartbox.corner1.x < base.chartbox.corner2.x - base.chartbox.corner1.x
     @test length(linechart(1:5, rand(5), fontface="DejaVu Serif", fontsize=12, pointlabels=true).positions) == 1
     @test_throws ErrorException linechart(1:5, rand(5), titlefont=:big)
     @test_throws ErrorException linechart(1:5, rand(5), tickfont=("DejaVu Sans", "x"))

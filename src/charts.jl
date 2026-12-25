@@ -1,42 +1,6 @@
 # barcharts and linecharts
-
-#=
-Features
-
-Input: vectors, matrices, several series with different x
-values, Points or tuples, functions, dates and times,
-category names. missing or NaN leaves a gap. 
-
-Styles: line, scatter, both, step, stem and filled area, with optional
-smoothing, dash patterns, eight built-in markers or your
-own, and variable marker sizes. 
-
-Axes: automatic or fixed limits, log scales, reversed axes, custom ticks and
-formatting, rotated labels, grid and frame options.
-
-Annotations: title, axis labels, legend, point labels,
-reference lines, x and y error bars.
-
-Extensions: prolog and epilog hooks, and a returned `topoint(x, y)` so you can
-draw on top in data coordinates.
-
-- On a log scale, zero and negative values are silently left
-as gaps. 
-
-- With two or more series, a plain list of numbers
-for yerror means one error per point, shared by all series.
-
-- To set errors per series, use a list such as [nothing, 0.5].
-
-- Series use their own colours, while axes and text use
-the current Luxor colour.
-=#
-
 # a ColorScheme provides a list of colors
 # anything else is passed through
-# a ColorScheme is used as a list of colors; anything else is passed through
-
-# a ColorScheme is used as a list of colors; anything else is passed through
 _chart_colors(c::ColorScheme) = c.colors
 _chart_colors(c) = c
 
@@ -126,27 +90,28 @@ cs = colorschemes[csn]
 end 600 200 "/tmp/\$(csn)-swatch.svg"
 ```
 """
-function barchart(values;
-    boundingbox = BoundingBox(O + (-250, -120), O + (250, 120)),
-    bargap=10,
-    margin = 5,
-    border=false,
-    labels=false,
-    labelfunction = (values, i, lowpos, highpos, barwidth, scaledvalue) -> begin
-        label(string(values[i]), values[i] < 0 ? :s : :n, highpos, offset=10)
-    end,
-    barfunction =  (values, i, lowpos, highpos, barwidth, scaledvalue) -> begin
-        @layer begin
-            box(Point(lowpos.x - barwidth / 2, lowpos.y), Point(highpos.x + barwidth / 2, highpos.y), action = :fill)
-        end
-    end,
-    prologfunction = (values, basepoint, minbarrange, maxbarrange, barchartheight) -> (),
-    zeroline = true,
-    color = nothing,
-    xlabels = nothing,
-    title = "",
-    xlabel = "",
-    ylabel = ""
+function barchart(
+        values;
+        boundingbox = BoundingBox(O + (-250, -120), O + (250, 120)),
+        bargap = 10,
+        margin = 5,
+        border = false,
+        labels = false,
+        labelfunction = (values, i, lowpos, highpos, barwidth, scaledvalue) -> begin
+            label(string(values[i]), values[i] < 0 ? :s : :n, highpos, offset = 10)
+        end,
+        barfunction = (values, i, lowpos, highpos, barwidth, scaledvalue) -> begin
+            @layer begin
+                box(Point(lowpos.x - barwidth / 2, lowpos.y), Point(highpos.x + barwidth / 2, highpos.y), action = :fill)
+            end
+        end,
+        prologfunction = (values, basepoint, minbarrange, maxbarrange, barchartheight) -> (),
+        zeroline = true,
+        color = nothing,
+        xlabels = nothing,
+        title = "",
+        xlabel = "",
+        ylabel = ""
     )
     color = _chart_colors(color)
     # missing, nothing and NaN values leave gaps
@@ -161,12 +126,12 @@ function barchart(values;
     boundingbox.corner1 += (isempty(ylabel) ? 0 : 1.5fs, isempty(title) ? 0 : 2fs)
     boundingbox.corner2 -= (0, (xlabels === nothing ? 0 : 1.5fs + margin) + (isempty(xlabel) ? 0 : 1.5fs))
     minvalue, maxvalue = extrema(values)
-    barchartwidth  = boxwidth(boundingbox)  - 2bargap - 2margin
+    barchartwidth = boxwidth(boundingbox) - 2bargap - 2margin
     # leave room for value labels above the tallest and below the lowest bars
     toppad = labels && maxvalue > 0 ? 1.5fs : 0.0
     bottompad = labels && minvalue < 0 ? 1.5fs : 0.0
     barchartheight = boxheight(boundingbox) - 2margin - toppad - bottompad
-    barwidth = (barchartwidth - 2bargap)/length(values)
+    barwidth = (barchartwidth - 2bargap) / length(values)
     if barwidth < 0.1
         throw(error("barchart() - bars are too small (< 0.1) at $(barwidth)"))
     end
@@ -180,7 +145,8 @@ function barchart(values;
         boxbottomleft(basepoint),
         boxbottomright(basepoint),
         # skip first and last, then take every other one, which is at halfway
-        range(0.0, stop=1.0, length=2length(values) + 1))[2:2:end-1]
+        range(0.0, stop = 1.0, length = 2length(values) + 1)
+    )[2:2:(end - 1)]
     # the point on the zero line at the middle of each bar
     zeropositions = hpositions .+ Ref(Point(0, minbarrange * unitheight))
     @layer begin
@@ -268,12 +234,12 @@ Font keywords: `fontsize` and `fontface` set the default for all text. `titlefon
 (axis labels), `tickfont`, `legendfont` and `pointlabelfont` each take a size, a face name, or
 `(face, size)`. The title is 1.3 times `fontsize` by default.
 
-Other keywords: `boundingbox`, `margin`, `background` (plot area color),
+Other keywords: `boundingbox`, `margin`, `background` (data area color),
 `baseline` (for `:area` and `:stem`), `prolog` and `epilog` (called with the returned
 value before and after the data are drawn).
 
 Returns a named tuple: `positions` (a vector of Points for each series, with
-`Point(NaN, NaN)` for gaps), `plotbox`, `topoint(x, y)` (data to drawing coordinates),
+`Point(NaN, NaN)` for gaps), `chartbox`, `topoint(x, y)` (data to drawing coordinates),
 `xlims`, `ylims`, `xticks` and `yticks`.
 
 ```julia
@@ -290,18 +256,15 @@ linechart(f::Function, x; kwargs...) = linechart(x, f; kwargs...)
 
 linechart(fs::AbstractVector{<:Function}, x; kwargs...) = linechart(x, fs; kwargs...)
 
-# ---- data preparation
-
-const _lc_palette = [julia_blue, julia_red, julia_green, julia_purple,
-    (0.90, 0.55, 0.05), (0.05, 0.60, 0.65), (0.85, 0.35, 0.60), (0.50, 0.40, 0.25)]
+const _lc_palette = ColorSchemes.seaborn_colorblind.colors
 
 _lc_number(v::Real) = isfinite(v) ? Float64(v) : NaN
-_lc_number(::Union{Missing,Nothing}) = NaN
+_lc_number(::Union{Missing, Nothing}) = NaN
 _lc_number(v::Dates.TimeType) = Float64(Dates.value(Dates.DateTime(v)))
 
 # x values can also be category names
 _lc_x(v, categories) = _lc_number(v)
-function _lc_x(v::Union{AbstractString,Symbol,AbstractChar}, categories)
+function _lc_x(v::Union{AbstractString, Symbol, AbstractChar}, categories)
     i = findfirst(==(string(v)), categories)
     i === nothing && error("linechart() - unknown category $v")
     return Float64(i)
@@ -317,7 +280,7 @@ function _lc_split(y)
     y isa Function && return Any[y]
     y isa AbstractMatrix && return Any[y[:, j] for j in axes(y, 2)]
     _lc_ispairs(y) && return Any[y]
-    if any(v -> v isa Union{AbstractVector,Function}, y)
+    if any(v -> v isa Union{AbstractVector, Function}, y)
         return Any[v for v in y]
     end
     return Any[y]
@@ -326,7 +289,7 @@ end
 # returns (vector of (x, y) Float64 vectors, x kind, category names)
 function _lc_series(x, y)
     ys = _lc_split(y)
-    isempty(ys) && error("linechart() - there's no data to plot")
+    isempty(ys) && error("linechart() - there's no data to draw")
     pervector = x isa AbstractVector && !isempty(x) && all(v -> v isa AbstractVector, x)
     if pervector && length(x) != length(ys)
         error("linechart() - $(length(x)) x vectors supplied for $(length(ys)) series")
@@ -348,23 +311,25 @@ function _lc_series(x, y)
             error("linechart() - series $k has $(length(xk)) x values but $(length(ys[k])) y values")
         push!(xs, collect(xk))
     end
-    values = [v for xk in xs for v in xk if !(v isa Union{Missing,Nothing})]
+    values = [v for xk in xs for v in xk if !(v isa Union{Missing, Nothing})]
     kind, categories = :number, String[]
-    if any(yk -> any(v -> v isa Union{Dates.TimeType,AbstractString}, yk), ys)
+    if any(yk -> any(v -> v isa Union{Dates.TimeType, AbstractString}, yk), ys)
         error("linechart() - y values must be numbers")
     end
-    if !isempty(values) && all(v -> v isa Union{AbstractString,Symbol,AbstractChar}, values)
+    if !isempty(values) && all(v -> v isa Union{AbstractString, Symbol, AbstractChar}, values)
         kind = :category
         categories = unique(string.(values))
         lookup = Dict(c => Float64(i) for (i, c) in enumerate(categories))
-        xs = [Float64[v isa Union{Missing,Nothing} ? NaN : lookup[string(v)] for v in xk] for xk in xs]
+        xs = [Float64[v isa Union{Missing, Nothing} ? NaN : lookup[string(v)] for v in xk] for xk in xs]
     elseif !isempty(values) && all(v -> v isa Dates.TimeType, values)
         kind = all(v -> v isa Dates.Date, values) ? :date : :datetime
-    elseif any(v -> v isa Union{Dates.TimeType,AbstractString}, values)
+    elseif any(v -> v isa Union{Dates.TimeType, AbstractString}, values)
         error("linechart() - x values must all be numbers, all dates, or all strings")
     end
-    data = [(x = Float64[_lc_number(v) for v in xk], y = Float64[_lc_number(v) for v in yk])
-            for (xk, yk) in zip(xs, ys)]
+    data = [
+        (x = Float64[_lc_number(v) for v in xk], y = Float64[_lc_number(v) for v in yk])
+            for (xk, yk) in zip(xs, ys)
+    ]
     return data, kind, categories
 end
 
@@ -384,7 +349,7 @@ function _lc_errors(err, k, nseries, n)
     end
     err isa AbstractMatrix && return _lc_errors(err[:, k], 1, 1, n)
     # with several series, a `nothing` can only mean "no errors for this series"
-    pointwise = nseries == 1 ? Union{Real,Missing,Nothing} : Union{Real,Missing}
+    pointwise = nseries == 1 ? Union{Real, Missing, Nothing} : Union{Real, Missing}
     if all(v -> v isa pointwise, err)
         length(err) == n || error("linechart() - $(length(err)) error values for $n points")
         e = [(v = abs(_lc_number(d)); isnan(v) ? 0.0 : v) for d in err]
@@ -411,7 +376,7 @@ end
 
 function _lc_linearticks(lo, hi, n)
     step = _lc_nicestep(hi - lo, n)
-    from, to = ceil(lo / step - 1e-9), floor(hi / step + 1e-9)
+    from, to = ceil(lo / step - 1.0e-9), floor(hi / step + 1.0e-9)
     return Float64[i * step for i in from:to], step
 end
 
@@ -429,7 +394,7 @@ function _lc_limits(values, user, islog; nice = false, pad = 0.0, unit = 1.0)
     dlo, dhi = isempty(finite) ? (islog ? (0.0, 1.0) : (0.0, unit)) : extrema(finite)
     a = something(lo, hi === nothing ? dlo : min(dlo, hi))
     b = something(hi, max(dhi, a))
-    if !(b - a > 1e-12 * max(abs(a), abs(b)))
+    if !(b - a > 1.0e-12 * max(abs(a), abs(b)))
         a == b && lo !== nothing && hi !== nothing && error("linechart() - axis limits are equal")
         d = islog ? 0.5 : unit
         a, b = lo === nothing ? a - d : a, hi === nothing ? b + d : b
@@ -442,8 +407,8 @@ function _lc_limits(values, user, islog; nice = false, pad = 0.0, unit = 1.0)
             a, b = lo === nothing ? floor(a) : a, hi === nothing ? ceil(b) : b
         else
             step = _lc_nicestep(b - a, 5)
-            a = lo === nothing ? floor(a / step + 1e-9) * step : a
-            b = hi === nothing ? ceil(b / step - 1e-9) * step : b
+            a = lo === nothing ? floor(a / step + 1.0e-9) * step : a
+            b = hi === nothing ? ceil(b / step - 1.0e-9) * step : b
         end
     end
     return (a, b)
@@ -451,7 +416,7 @@ end
 
 function _lc_format(v, step)
     v == 0 && return "0"
-    if abs(v) >= 1e7 || abs(v) < 1e-4
+    if abs(v) >= 1.0e7 || abs(v) < 1.0e-4
         e = floor(Int, log10(abs(v)))
         m = round(v / exp10(e), digits = 6)
         abs(m) >= 10 && ((m, e) = (m / 10, e + 1))
@@ -459,7 +424,7 @@ function _lc_format(v, step)
     end
     # the number of decimal places needed to show the step
     d = 0
-    while d < 10 && !isapprox(step * exp10(d), round(step * exp10(d)), rtol = 1e-6)
+    while d < 10 && !isapprox(step * exp10(d), round(step * exp10(d)), rtol = 1.0e-6)
         d += 1
     end
     d == 0 && return string(round(Int, v))
@@ -469,7 +434,7 @@ end
 
 function _lc_logticks(lo, hi, n)
     decades = floor(Int, lo):ceil(Int, hi)
-    inrange(v) = lo - 1e-9 <= log10(v) <= hi + 1e-9
+    inrange(v) = lo - 1.0e-9 <= log10(v) <= hi + 1.0e-9
     every = max(1, ceil(Int, (hi - lo) / max(n, 1)))
     multipliers = hi - lo < 2.5 ? (1, 2, 5) : (1,)
     ticks = Float64[m * exp10(d) for d in decades[1:every:end] for m in multipliers if inrange(m * exp10(d))]
@@ -483,20 +448,22 @@ end
 function _lc_dateticks(lo, hi, n, kind)
     todatetime(v) = Dates.DateTime(Dates.UTM(round(Int64, v)))
     a, b = todatetime(lo), todatetime(hi)
-    periods = Any[Dates.Second.((1, 2, 5, 10, 15, 30))..., Dates.Minute.((1, 2, 5, 10, 15, 30))...,
+    periods = Any[
+        Dates.Second.((1, 2, 5, 10, 15, 30))..., Dates.Minute.((1, 2, 5, 10, 15, 30))...,
         Dates.Hour.((1, 2, 3, 6, 12))..., Dates.Day.((1, 2))..., Dates.Week.((1, 2))...,
-        Dates.Month.((1, 2, 3, 6))..., Dates.Year.((1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000))...]
-    kind == :date && filter!(p -> p isa Union{Dates.Day,Dates.Week,Dates.Month,Dates.Year}, periods)
+        Dates.Month.((1, 2, 3, 6))..., Dates.Year.((1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000))...,
+    ]
+    kind == :date && filter!(p -> p isa Union{Dates.Day, Dates.Week, Dates.Month, Dates.Year}, periods)
     approx(p) = p isa Dates.Year ? 365.25 * 86400000 * Dates.value(p) :
-                p isa Dates.Month ? 30.44 * 86400000 * Dates.value(p) :
-                Float64(Dates.value(Dates.Millisecond(p)))
+        p isa Dates.Month ? 30.44 * 86400000 * Dates.value(p) :
+        Float64(Dates.value(Dates.Millisecond(p)))
     i = findfirst(p -> (hi - lo) / approx(p) <= n, periods)
     period = periods[something(i, length(periods))]
     t = if period isa Dates.Year
         Dates.DateTime(div(Dates.year(a), Dates.value(period)) * Dates.value(period))
     elseif period isa Dates.Month
         Dates.DateTime(Dates.year(a), div(Dates.month(a) - 1, Dates.value(period)) * Dates.value(period) + 1)
-    elseif period isa Union{Dates.Day,Dates.Week}
+    elseif period isa Union{Dates.Day, Dates.Week}
         floor(a, period isa Dates.Week ? Dates.Week(1) : Dates.Day(1))
     else
         Dates.DateTime(Dates.Date(a))
@@ -507,9 +474,9 @@ function _lc_dateticks(lo, hi, n, kind)
         t += period
     end
     format = period isa Dates.Year ? "yyyy" :
-             period isa Dates.Month ? "u yyyy" :
-             period isa Union{Dates.Day,Dates.Week} ? "d u" :
-             period isa Dates.Second ? "HH:MM:SS" : "HH:MM"
+        period isa Dates.Month ? "u yyyy" :
+        period isa Union{Dates.Day, Dates.Week} ? "d u" :
+        period isa Dates.Second ? "HH:MM:SS" : "HH:MM"
     labels = [Dates.format(t, t == floor(t, Dates.Day) && format[1] == 'H' ? "d u" : format) for t in ticks]
     return Float64.(Dates.value.(ticks)), labels
 end
@@ -518,7 +485,7 @@ end
 function _lc_ticks(spec, formatter, lims, islog, kind, categories, n)
     (spec === :none || spec === false) && return Float64[], String[]
     lo, hi = lims
-    visible(v) = (t = _lc_forward(v, islog); lo - 1e-9 * (hi - lo) <= t <= hi + 1e-9 * (hi - lo))
+    visible(v) = (t = _lc_forward(v, islog); lo - 1.0e-9 * (hi - lo) <= t <= hi + 1.0e-9 * (hi - lo))
     spec isa Integer && (n = spec; spec = nothing)
     local values, labels
     step = nothing
@@ -526,9 +493,11 @@ function _lc_ticks(spec, formatter, lims, islog, kind, categories, n)
         given = collect(spec)
         raw = [v isa Pair ? v.first : v for v in given]
         values = Float64[_lc_x(v, categories) for v in raw]
-        labels = String[v isa Pair ? string(v.second) :
-                        v isa Dates.TimeType ? string(v) :
-                        _lc_format(Float64(v), Float64(v)) for v in given]
+        labels = String[
+            v isa Pair ? string(v.second) :
+                v isa Dates.TimeType ? string(v) :
+                _lc_format(Float64(v), Float64(v)) for v in given
+        ]
     elseif kind == :category
         every = max(1, ceil(Int, (hi - lo) / max(n, 1)))
         values = Float64.(1:every:length(categories))
@@ -544,10 +513,16 @@ function _lc_ticks(spec, formatter, lims, islog, kind, categories, n)
         labels = String[_lc_format(v, something(step, v)) for v in values]
     end
     if formatter !== nothing
-        labels = String[string(formatter(kind in (:date, :datetime) ?
-            Dates.DateTime(Dates.UTM(round(Int64, v))) :
-            kind == :category && isinteger(v) && 1 <= v <= length(categories) ? categories[Int(v)] : v))
-            for v in values]
+        labels = String[
+            string(
+                    formatter(
+                        kind in (:date, :datetime) ?
+                        Dates.DateTime(Dates.UTM(round(Int64, v))) :
+                        kind == :category && isinteger(v) && 1 <= v <= length(categories) ? categories[Int(v)] : v
+                    )
+                )
+                for v in values
+        ]
     end
     keep = findall(visible, values)
     return values[keep], labels[keep]
@@ -570,7 +545,7 @@ end
 
 function _lc_usefont(font)
     font.face === nothing || Luxor.fontface(font.face)
-    Luxor.fontsize(font.size)
+    return Luxor.fontsize(font.size)
 end
 
 function _lc_widths(items, font)
@@ -585,7 +560,7 @@ end
 _lc_isgap(p) = isnan(p.x) || isnan(p.y)
 
 function _lc_marker(shape, p, r)
-    if shape isa Function
+    return if shape isa Function
         @layer shape(p, r)
     elseif shape === :circle
         circle(p, r, action = :fill)
@@ -623,43 +598,44 @@ end
 # tangents for smooth curves: monotone cubic when x is monotonic, else Catmull-Rom
 function _lc_tangents(pts)
     n = length(pts)
-    dx = [pts[i+1].x - pts[i].x for i in 1:n-1]
+    dx = [pts[i + 1].x - pts[i].x for i in 1:(n - 1)]
     if !(all(>(0), dx) || all(<(0), dx))
         return [(pts[min(i + 1, n)] - pts[max(i - 1, 1)]) / 6 for i in 1:n]
     end
-    d = [(pts[i+1].y - pts[i].y) / dx[i] for i in 1:n-1]
-    m = [i == 1 ? d[1] : i == n ? d[end] : d[i-1] * d[i] <= 0 ? 0.0 : (d[i-1] + d[i]) / 2 for i in 1:n]
-    for i in 1:n-1
+    d = [(pts[i + 1].y - pts[i].y) / dx[i] for i in 1:(n - 1)]
+    m = [i == 1 ? d[1] : i == n ? d[end] : d[i - 1] * d[i] <= 0 ? 0.0 : (d[i - 1] + d[i]) / 2 for i in 1:n]
+    for i in 1:(n - 1)
         if d[i] == 0
-            m[i] = m[i+1] = 0.0
+            m[i] = m[i + 1] = 0.0
         else
-            h = hypot(m[i] / d[i], m[i+1] / d[i])
-            h > 3 && ((m[i], m[i+1]) = (3m[i] / h, 3m[i+1] / h))
+            h = hypot(m[i] / d[i], m[i + 1] / d[i])
+            h > 3 && ((m[i], m[i + 1]) = (3m[i] / h, 3m[i + 1] / h))
         end
     end
-    h = [i == 1 ? dx[1] : i == n ? dx[end] : (dx[i-1] + dx[i]) / 2 for i in 1:n]
+    h = [i == 1 ? dx[1] : i == n ? dx[end] : (dx[i - 1] + dx[i]) / 2 for i in 1:n]
     return [Point(h[i], m[i] * h[i]) / 3 for i in 1:n]
 end
 
 # add the path for one run of points to the current path
 function _lc_trace(pts, style, smooth)
     move(pts[1])
-    if style === :step
+    return if style === :step
         for i in 2:length(pts)
-            line(Point(pts[i].x, pts[i-1].y))
+            line(Point(pts[i].x, pts[i - 1].y))
             line(pts[i])
         end
     elseif smooth && length(pts) > 2
         t = _lc_tangents(pts)
-        for i in 1:length(pts)-1
-            curve(pts[i] + t[i], pts[i+1] - t[i+1], pts[i+1])
+        for i in 1:(length(pts) - 1)
+            curve(pts[i] + t[i], pts[i + 1] - t[i + 1], pts[i + 1])
         end
     else
         foreach(line, pts[2:end])
     end
 end
 
-function _linechart(data, kind, categories;
+function _linechart(
+        data, kind, categories;
         boundingbox = BoundingBox(O + (-250, -175), O + (250, 175)), margin = 5,
         fontsize = 10, fontface = nothing, titlefont = nothing, axisfont = nothing,
         tickfont = nothing, legendfont = nothing, pointlabelfont = nothing,
@@ -673,7 +649,8 @@ function _linechart(data, kind, categories;
         title = "", xlabel = "", ylabel = "", legend = nothing, legendposition = :topright,
         legendcolor = nothing, legendbackground = nothing,
         pointlabels = false, hlines = (), vlines = (), xerror = nothing, yerror = nothing,
-        prolog = info -> nothing, epilog = info -> nothing)
+        prolog = info -> nothing, epilog = info -> nothing
+    )
     nseries = length(data)
     color = _chart_colors(color)
     # a ColorScheme given for a single color stands for its first color
@@ -691,8 +668,10 @@ function _linechart(data, kind, categories;
     styles = [_lc_pick(style, k) for k in 1:nseries]
     all(in((:line, :scatter, :both, :step, :stem, :area)), styles) ||
         error("linechart() - unknown style in $style")
-    markers = [something(_lc_pick(marker, k), styles[k] in (:scatter, :both, :stem) ? :circle : :none)
-               for k in 1:nseries]
+    markers = [
+        something(_lc_pick(marker, k), styles[k] in (:scatter, :both, :stem) ? :circle : :none)
+            for k in 1:nseries
+    ]
     shapes = (:circle, :square, :diamond, :triangle, :invertedtriangle, :cross, :plus, :star, :none)
     all(m -> m isa Function || m in shapes, markers) || error("linechart() - unknown marker in $marker")
     colors = [_lc_pick(color, k) for k in 1:nseries]
@@ -738,8 +717,10 @@ function _linechart(data, kind, categories;
         gap, ticklength = 0.4fontsize, 0.4fontsize
 
         # layout: vertical first, because y tick labels set the left margin
-        outer = (top = boundingbox.corner1.y + margin, bottom = boundingbox.corner2.y - margin,
-            left = boundingbox.corner1.x + margin, right = boundingbox.corner2.x - margin)
+        outer = (
+            top = boundingbox.corner1.y + margin, bottom = boundingbox.corner2.y - margin,
+            left = boundingbox.corner1.x + margin, right = boundingbox.corner2.x - margin,
+        )
         top = outer.top + (isempty(title) ? 0.6fontsize : titlef.size + 2gap)
         legendwidth = isempty(legendnames) ? 0.0 : maximum(_lc_widths(legendnames, legendf)) + 2.5legendf.size + 2gap
         outside = !isempty(legendnames) && legendposition === :right
@@ -756,7 +737,7 @@ function _linechart(data, kind, categories;
         ycount = clamp(floor(Int, height / 3tickf.size), 2, 8)
         yv, ylabels = _lc_ticks(yticks, yformat, yl, ylog, :number, String[], ycount)
         left = outer.left + (isempty(ylabels) ? 0.0 : maximum(_lc_widths(ylabels, tickf)) + ticklength + gap) +
-               (isempty(ylabel) ? 0.0 : axisf.size + 2gap)
+            (isempty(ylabel) ? 0.0 : axisf.size + 2gap)
         right = outer.right - (outside ? legendwidth + gap : 0.0)
         # leave room for half of the last x tick label
         right -= isempty(roughlabels) || angle != 0 ? 0.0 : _lc_widths([last(roughlabels)], tickf)[1] / 2
@@ -778,7 +759,7 @@ function _linechart(data, kind, categories;
             xv, xlabels = _lc_ticks(xticks, xformat, xl, xlog, kind, categories, xcount)
         end
 
-        plotbox = BoundingBox(Point(left, top), Point(right, bottom))
+        chartbox = BoundingBox(Point(left, top), Point(right, bottom))
         function screenx(v)
             f = (_lc_forward(v, xlog) - xl[1]) / (xl[2] - xl[1])
             return left + (xflip ? 1 - f : f) * width
@@ -789,16 +770,20 @@ function _linechart(data, kind, categories;
         end
         topoint(x, y) = Point(screenx(_lc_x(x, categories)), screeny(_lc_number(y)))
         inside(p) = left - 0.01 <= p.x <= right + 0.01 && top - 0.01 <= p.y <= bottom + 0.01
-        positions = [map((x, y) -> (p = Point(screenx(x), screeny(y)); _lc_isgap(p) ? Point(NaN, NaN) : p), s.x, s.y)
-                     for s in data]
+        positions = [
+            map((x, y) -> (p = Point(screenx(x), screeny(y)); _lc_isgap(p) ? Point(NaN, NaN) : p), s.x, s.y)
+                for s in data
+        ]
         datalimits(l, islog) = (_lc_inverse(l[1], islog), _lc_inverse(l[2], islog))
-        result = (positions = positions, plotbox = plotbox, topoint = topoint,
-            xlims = datalimits(xl, xlog), ylims = datalimits(yl, ylog), xticks = xv, yticks = yv)
+        result = (
+            positions = positions, chartbox = chartbox, topoint = topoint,
+            xlims = datalimits(xl, xlog), ylims = datalimits(yl, ylog), xticks = xv, yticks = yv,
+        )
 
         if background !== nothing
             @layer begin
                 sethue(background)
-                box(plotbox, action = :fill)
+                box(chartbox, action = :fill)
             end
         end
 
@@ -815,9 +800,9 @@ function _linechart(data, kind, categories;
         end
         @layer prolog(result)
 
-        # everything in this layer is clipped to the plot area
+        # everything in this layer is clipped to the data area
         @layer begin
-            box(plotbox, action = :clip)
+            box(chartbox, action = :clip)
             @layer begin
                 setline(0.75)
                 zerolines && !ylog && line(Point(left, screeny(0)), Point(right, screeny(0)), :stroke)
@@ -874,7 +859,7 @@ function _linechart(data, kind, categories;
                         below, above = yerrs[k][1][i], yerrs[k][2][i]
                         if below > 0 || above > 0
                             y1, y2 = screeny(s.y[i] - below), screeny(s.y[i] + above)
-                            # a lower limit that can't be shown on a log scale runs off the plot
+                            # a lower limit that can't be shown on a log scale runs off the chart
                             isnan(y1) && (y1 = yflip ? top - cap : bottom + cap)
                             a, b = Point(pts[i].x, y1), Point(pts[i].x, y2)
                             line(a, b, :stroke)
@@ -910,8 +895,8 @@ function _linechart(data, kind, categories;
                 end
                 if pointlabels !== false
                     value = round(s.y[i], sigdigits = 4)
-                    str = pointlabels === true ? (isinteger(value) && abs(value) < 1e15 ? string(Int(value)) : string(value)) :
-                          string(pointlabels(k, i, s.x[i], s.y[i]))
+                    str = pointlabels === true ? (isinteger(value) && abs(value) < 1.0e15 ? string(Int(value)) : string(value)) :
+                        string(pointlabels(k, i, s.x[i], s.y[i]))
                     offset = (markers[k] === :none || r <= 0 ? 0 : r) + gap
                     @layer begin
                         _lc_usefont(pointf)
@@ -925,7 +910,7 @@ function _linechart(data, kind, categories;
         @layer begin
             setline(1)
             if frame === :box
-                box(plotbox, action = :stroke)
+                box(chartbox, action = :stroke)
             elseif frame === :axes
                 line(Point(left, top), Point(left, bottom), :stroke)
                 line(Point(left, bottom), Point(right, bottom), :stroke)
@@ -947,12 +932,14 @@ function _linechart(data, kind, categories;
                 text(str, p - (ticklength + gap, 0), halign = :right, valign = :middle)
             end
         end
-        center = midpoint(plotbox.corner1, plotbox.corner2)
+        center = midpoint(chartbox.corner1, chartbox.corner2)
         @layer begin
             _lc_usefont(axisf)
             isempty(xlabel) || text(xlabel, Point(center.x, outer.bottom), halign = :center, valign = :bottom)
-            isempty(ylabel) || text(ylabel, Point(outer.left + axisf.size / 2, center.y),
-                halign = :center, valign = :middle, angle = -π / 2)
+            isempty(ylabel) || text(
+                ylabel, Point(outer.left + axisf.size / 2, center.y),
+                halign = :center, valign = :middle, angle = -π / 2
+            )
         end
         if !isempty(title)
             @layer begin
