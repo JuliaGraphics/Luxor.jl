@@ -66,14 +66,16 @@ Other text functions:
 
 `textwrap()` - draw text to fit a box after re-justifying the lines to fit nicely
 """
-function text(t::T where {T<:AbstractString}, pt::Point;
-    halign=:left,
-    valign=:baseline,
-    angle=0.0,
-    hoffset=0.0,
-    voffset=0.0,
-    toffset=0.0,
-    noffset=0.0)
+function text(
+        t::T where {T <: AbstractString}, pt::Point;
+        halign = :left,
+        valign = :baseline,
+        angle = 0.0,
+        hoffset = 0.0,
+        voffset = 0.0,
+        toffset = 0.0,
+        noffset = 0.0
+    )
     #= text can aligned by one of the following points
         top/left       top/center       top/right
         middle/left    middle/center    middle/right
@@ -130,10 +132,10 @@ text(t::String; kwargs...) = text(t, O; kwargs...)
 text(t::String, xpos, ypos; kwargs...) = text(t, Point(xpos, ypos); kwargs...)
 
 # deprecated probably
-textcentered(t::String, x=0, y=0) = text(t, x, y, halign=:center)
+textcentered(t::String, x = 0, y = 0) = text(t, x, y, halign = :center)
 textcentered(t::String, pt::Point) = textcentered(t, pt.x, pt.y)
 textcentred = textcentered
-textright(t::String, x=0, y=0) = text(t, x, y, halign=:right)
+textright(t::String, x = 0, y = 0) = text(t, x, y, halign = :right)
 textright(t::String, pt::Point) = textright(t, pt.x, pt.y)
 
 """
@@ -142,9 +144,11 @@ textright(t::String, pt::Point) = textright(t, pt.x, pt.y)
 Select a font to use. (Toy API)
 """
 fontface(f) =
-    Cairo.select_font_face(_get_current_cr(), f,
-        Cairo.FONT_SLANT_NORMAL,
-        Cairo.FONT_WEIGHT_NORMAL)
+    Cairo.select_font_face(
+    _get_current_cr(), f,
+    Cairo.FONT_SLANT_NORMAL,
+    Cairo.FONT_WEIGHT_NORMAL
+)
 
 """
     fontsize(n)
@@ -210,7 +214,7 @@ returns
 
     [1.18652; -9.68335; 8.04199; 9.68335; 9.74927; 0.0]
 """
-textextents(str::T where {T<:AbstractString}) = Cairo.text_extents(_get_current_cr(), str)
+textextents(str::T where {T <: AbstractString}) = Cairo.text_extents(_get_current_cr(), str)
 
 """
     textpath(t)
@@ -221,8 +225,8 @@ You can use `pathtopoly()` or `getpath()` or `getpathflat()` to convert the path
 
 See also `textoutlines()`. `textpath()` retains Bezier curves, whereas `textoutlines()` returns flattened curves.
 """
-function textpath(t::T where {T<:AbstractString})
-    Cairo.text_path(_get_current_cr(), t)
+function textpath(t::T where {T <: AbstractString})
+    return Cairo.text_path(_get_current_cr(), t)
 end
 """
     textpath(s::String, pos::Point;
@@ -235,11 +239,13 @@ Convert the text in string `s` to paths and apply the action. (ToyAPI)
 
 TODO Return something more useful than a Boolean.
 """
-function textpath(s::T where {T<:AbstractString}, pos::Point;
-    action=:none,
-    halign=:left,
-    valign=:baseline,
-    startnewpath=true)
+function textpath(
+        s::T where {T <: AbstractString}, pos::Point;
+        action = :none,
+        halign = :left,
+        valign = :baseline,
+        startnewpath = true
+    )
 
     # TODO this duplicates text() too much; re-factor needed
     xbearing, ybearing, textwidth, textheight, xadvance, yadvance = textextents(s)
@@ -263,13 +269,15 @@ function textpath(s::T where {T<:AbstractString}, pos::Point;
         end
         textpath(s)
     end
-    do_action(action)
+    return do_action(action)
 end
 
-textpath(s::T where {T<:AbstractString}, pos::Point, action::Symbol;
-    halign=:left,
-    valign=:baseline,
-    startnewpath=true) = textpath(s, pos, action=action, halign=halign, valign=valign, startnewpath=startnewpath)
+textpath(
+    s::T where {T <: AbstractString}, pos::Point, action::Symbol;
+    halign = :left,
+    valign = :baseline,
+    startnewpath = true
+) = textpath(s, pos, action = action, halign = halign, valign = valign, startnewpath = startnewpath)
 
 """
     textoutlines(s::String, pos::Point=O;
@@ -286,11 +294,13 @@ See also `textpath()`. `textpath()` retains Bezier curves, whereas `textoutlines
 
 TODO Return something more useful than a Boolean.
 """
-function textoutlines(s::T where {T<:AbstractString}, pos::Point;
-    action=:none,
-    halign=:left,
-    valign=:baseline,
-    startnewpath=true)
+function textoutlines(
+        s::T where {T <: AbstractString}, pos::Point;
+        action = :none,
+        halign = :left,
+        valign = :baseline,
+        startnewpath = true
+    )
 
     # TODO this duplicates text() too much; re-factor needed
     xbearing, ybearing, textwidth, textheight, xadvance, yadvance = textextents(s)
@@ -315,29 +325,33 @@ function textoutlines(s::T where {T<:AbstractString}, pos::Point;
         textpath(s)
         tp = pathtopoly()
         if length(tp) == 1
-            poly.(tp, :path, close=true) # don't clip yet
+            poly.(tp, :path, close = true) # don't clip yet
         else
             newpath()
             for path in tp
-                poly(path, :path, close=true)
+                poly(path, :path, close = true)
                 newsubpath()
             end
             closepath()
         end
     end
-    do_action(action)
+    return do_action(action)
 end
 
-textoutlines(s::T where {T<:AbstractString}, pos::Point, action::Symbol;
-    halign=:left,
-    valign=:baseline,
-    startnewpath=true) = textoutlines(s, pos;
-    action=action,
-    halign=halign,
-    valign=valign,
-    startnewpath=startnewpath)
+textoutlines(
+    s::T where {T <: AbstractString}, pos::Point, action::Symbol;
+    halign = :left,
+    valign = :baseline,
+    startnewpath = true
+) = textoutlines(
+    s, pos;
+    action = action,
+    halign = halign,
+    valign = valign,
+    startnewpath = startnewpath
+)
 
-textoutlines(s::T where {T<:AbstractString}; kwargs...) = textoutlines(s, O, kwargs...)
+textoutlines(s::T where {T <: AbstractString}; kwargs...) = textoutlines(s, O, kwargs...)
 
 """
     textcurve(the_text, start_angle, start_radius, pos;
@@ -353,12 +367,13 @@ Place a string of text on a curve. It can spiral in or out.
 `start_angle` is relative to +ve x-axis, arc/circle is centered on `pos` with
 radius `start_radius`.
 """
-function textcurve(the_text::T where {T<:AbstractString}, start_angle, start_radius, pos=O;
-    spiral_ring_step=0,
-    letter_spacing=0,
-    spiral_in_out_shift=0,
-    clockwise=true
-)
+function textcurve(
+        the_text::T where {T <: AbstractString}, start_angle, start_radius, pos = O;
+        spiral_ring_step = 0,
+        letter_spacing = 0,
+        spiral_in_out_shift = 0,
+        clockwise = true
+    )
     # TODO this is all very hacky and out of date...
     refangle = start_angle
     current_radius = start_radius
@@ -370,7 +385,7 @@ function textcurve(the_text::T where {T<:AbstractString}, start_angle, start_rad
     for i in the_text
         glyph = string(i)
         glyph_x_bearing, glyph_y_bearing, glyph_width,
-        glyph_height, glyph_x_advance, glyph_y_advance = textextents(glyph)
+            glyph_height, glyph_x_advance, glyph_y_advance = textextents(glyph)
         spiral_space_step = glyph_x_advance + letter_spacing
         cnter = (2pi * current_radius) / spiral_space_step
         radius_step = (spiral_ring_step + spiral_in_out_shift) / cnter
@@ -391,10 +406,11 @@ function textcurve(the_text::T where {T<:AbstractString}, start_angle, start_rad
         else
             rotate(-pi / 2 + refangle)
         end
-        text(glyph, O, halign=:center)
+        text(glyph, O, halign = :center)
         grestore()
         current_radius < 10 && break
     end
+    return
 end
 
 textcurve(the_text::String, start_angle, start_radius, centerx, centery; kwargs...) =
@@ -416,11 +432,12 @@ baseline.
 
 `textcurvecentred` (UK spelling) is a synonym.
 """
-function textcurvecentered(the_text::T where {T<:AbstractString}, the_angle, the_radius, center::Point;
-    clockwise=true,
-    letter_spacing=0,
-    baselineshift=0
-)
+function textcurvecentered(
+        the_text::T where {T <: AbstractString}, the_angle, the_radius, center::Point;
+        clockwise = true,
+        letter_spacing = 0,
+        baselineshift = 0
+    )
     atextbox = textextents(the_text)
     atextwidth = atextbox[3]                         # width of text
     if clockwise
@@ -443,8 +460,10 @@ function textcurvecentered(the_text::T where {T<:AbstractString}, the_angle, the
     end
     starttextxpos = baselineradius * cos(starttextangle)
     starttextypos = baselineradius * sin(starttextangle)
-    textcurve(the_text, starttextangle, baselineradius, center,
-        clockwise=clockwise, letter_spacing=letter_spacing)
+    return textcurve(
+        the_text, starttextangle, baselineradius, center,
+        clockwise = clockwise, letter_spacing = letter_spacing
+    )
 end
 
 textcurvecentred = textcurvecentered
@@ -462,11 +481,11 @@ setfont("Helvetica", 24)
 settext("Hello in Helvetica 24 using the Pro API", Point(0, 10))
 ```
 """
-function setfont(family::T where {T<:AbstractString}, fontsize)
+function setfont(family::T where {T <: AbstractString}, fontsize)
     # output is set relative to 96dpi
     # so it needs to be rescaled
     fsize = fontsize * 72 / 96
-    set_font_face(_get_current_cr(), string(family, " ", fsize))
+    return set_font_face(_get_current_cr(), string(family, " ", fsize))
 end
 
 """
@@ -497,10 +516,10 @@ The `<span>` tag can contains things like this:
 
     <span font='26' background='green' foreground='red'>unreadable text</span>
 """
-settext(text::T where {T<:AbstractString}, pos::Point; kwargs...) =
+settext(text::T where {T <: AbstractString}, pos::Point; kwargs...) =
     Cairo.text(_get_current_cr(), pos.x, pos.y, text; kwargs...)
 
-settext(text::T where {T<:AbstractString}; kwargs...) = settext(text, O; kwargs...)
+settext(text::T where {T <: AbstractString}; kwargs...) = settext(text, O; kwargs...)
 
 """
     label(txt::T where T <: AbstractString, alignment::Symbol=:N, pos::Point=O;
@@ -525,43 +544,45 @@ The default offset is 5 units.
 
 If `leader` is true, draw a line as well.
 
-`leaderoffsts` uses normalized fractions (see `between()`)
+`leaderoffsets` uses normalized fractions (see `between()`)
 to specify the gap between the designated points and the
 start and end of the lines.
 
 TODO: Negative offsets don't give good results.
 """
-function label(txt::T where {T<:AbstractString}, alignment::Symbol=:N, pos::Point=O;
-    offset=5,
-    leader=false,
-    leaderoffsets=[0.0, 1.0])
+function label(
+        txt::T where {T <: AbstractString}, alignment::Symbol = :N, pos::Point = O;
+        offset = 5,
+        leader = false,
+        leaderoffsets = [0.0, 1.0]
+    )
     # alignment one of :N, :S, :E, ;W, ;NE; :SE, :SW, :NW
     if in(alignment, [:N, :n])
         pt = Point(pos.x, pos.y - offset)
-        text(txt, pt, halign=:center, valign=:bottom)
+        text(txt, pt, halign = :center, valign = :bottom)
     elseif in(alignment, [:E, :e])
         pt = Point(pos.x + offset, pos.y)
-        text(txt, pt, halign=:left, valign=:middle)
+        text(txt, pt, halign = :left, valign = :middle)
     elseif in(alignment, [:S, :s])
         pt = Point(pos.x, pos.y + offset)
-        text(txt, pt, halign=:center, valign=:top)
+        text(txt, pt, halign = :center, valign = :top)
     elseif in(alignment, [:W, :w])
         pt = Point(pos.x - offset, pos.y)
-        text(txt, pt, halign=:right, valign=:middle)
+        text(txt, pt, halign = :right, valign = :middle)
     elseif in(alignment, [:NE, :ne])
         pt = Point(pos.x + (offset * cos(pi / 4)), pos.y - (offset * sin(pi / 4)))
-        text(txt, pt, halign=:left, valign=:bottom)
+        text(txt, pt, halign = :left, valign = :bottom)
     elseif in(alignment, [:SE, :se])
         pt = Point(pos.x + (offset * cos(pi / 4)), pos.y + (offset * sin(pi / 4)))
-        text(txt, pt, halign=:left, valign=:top)
+        text(txt, pt, halign = :left, valign = :top)
     elseif in(alignment, [:SW, :sw])
         pt = Point(pos.x - (offset * cos(pi / 4)), pos.y + (offset * sin(pi / 4)))
-        text(txt, pt, halign=:right, valign=:top)
+        text(txt, pt, halign = :right, valign = :top)
     elseif in(alignment, [:NW, :nw])
         pt = Point(pos.x - (offset * cos(pi / 4)), pos.y - (offset * sin(pi / 4)))
-        text(txt, pt, halign=:right, valign=:bottom)
+        text(txt, pt, halign = :right, valign = :bottom)
     end
-    if leader
+    return if leader
         line(between(pos, pt, leaderoffsets[1]), between(pos, pt, leaderoffsets[2]), :stroke)
     end
 end
@@ -579,10 +600,12 @@ Add a text label at a point, positioned relative to that point, for example,
 label("text", pi)          # positions text to the left of the origin
 ```
 """
-function label(txt::T where {T<:AbstractString}, direction::Real, pos::Point=O;
-    offset=5,
-    leader=false,
-    leaderoffsets=[0.0, 1.0])
+function label(
+        txt::T where {T <: AbstractString}, direction::Real, pos::Point = O;
+        offset = 5,
+        leader = false,
+        leaderoffsets = [0.0, 1.0]
+    )
     if 0 < direction <= pi / 4
         vertalign = :middle
         horizalign = :left
@@ -603,7 +626,7 @@ function label(txt::T where {T<:AbstractString}, direction::Real, pos::Point=O;
     if leader
         line(between(pos, pt, leaderoffsets[1]), between(pos, pt, leaderoffsets[2]), :stroke)
     end
-    text(txt, pt, halign=horizalign, valign=vertalign)
+    return text(txt, pt, halign = horizalign, valign = vertalign)
 end
 
 """
@@ -612,7 +635,7 @@ end
 Split the text in string `s` into an array, but keep all the separators
 attached to the preceding word.
 """
-function splittext(s::T where {T<:AbstractString})
+function splittext(s::T where {T <: AbstractString})
     # split text into array, keeping all separators
     # hyphens stay with first word
     result = Vector{String}()
@@ -645,7 +668,7 @@ TODO: A `rightgutter` optional keyword adds some padding to the right hand side
 of the column. This appears to be needed sometimes -— perhaps the algorithm
 needs improving to take account of the interaction of `textextents` and spaces?
 """
-function textlines(s::T where {T<:AbstractString}, width::Real; rightgutter=5)
+function textlines(s::T where {T <: AbstractString}, width::Real; rightgutter = 5)
     result = String[]
     fields = splittext(s)
     textwidth = width - rightgutter
@@ -661,7 +684,7 @@ function textlines(s::T where {T<:AbstractString}, width::Real; rightgutter=5)
         end
         wordextents = textextents(word)
         widthofword = wordextents[1] + wordextents[3]
-        isapprox(widthofword, 0.0, atol=0.1) && continue
+        isapprox(widthofword, 0.0, atol = 0.1) && continue
         if (widthofword + spacewidth) > spaceleft
             # start a new line
             push!(result, strip(join(currentline)))
@@ -677,7 +700,7 @@ function textlines(s::T where {T<:AbstractString}, width::Real; rightgutter=5)
     end
     push!(result, strip(join(currentline)))
 
-     # nothing (no usable font): return the text unwrapped
+    # nothing (no usable font): return the text unwrapped
     if all(isempty, result) && !isempty(strip(s))
         result = [String(strip(s))]
     end
@@ -707,10 +730,12 @@ Returns the position of what would have been the next line.
 See also `textwrap()`, which modifies the text so that the lines fit into a
 specified width.
 """
-function textbox(lines::Array, pos::Point=O;
-    leading=0,
-    linefunc::Function=(linenumber, linetext, startpos, leading) -> (),
-    alignment=:left)
+function textbox(
+        lines::Array, pos::Point = O;
+        leading = 0,
+        linefunc::Function = (linenumber, linetext, startpos, leading) -> (),
+        alignment = :left
+    )
 
     # abandon if empty
     isempty(lines) && return pos
@@ -723,7 +748,7 @@ function textbox(lines::Array, pos::Point=O;
     startpos = Point(pos.x, pos.y + leading)
     for (linenumber, linetext) in enumerate(lines)
         linefunc(linenumber, linetext, startpos, leading)
-        text(linetext, startpos, halign=alignment)
+        text(linetext, startpos, halign = alignment)
         startpos = Point(startpos.x, startpos.y + leading)
     end
     return startpos
@@ -739,7 +764,7 @@ Draw the strings in the array `lines` vertically downwards. `leading` controls
 the spacing between each line (default 12), and `alignment` determines the
 horizontal alignment (default `:left`).
 """
-textbox(s::T where {T<:AbstractString}, pos::Point=O; kwargs...) = textbox([s], pos; kwargs...)
+textbox(s::T where {T <: AbstractString}, pos::Point = O; kwargs...) = textbox([s], pos; kwargs...)
 
 """
     textwrap(s::T where T<:AbstractString, width::Real, pos::Point;
@@ -801,17 +826,21 @@ line at the end of the line.
 
 Returns the position of what would have been the next line.
 """
-function textwrap(s::T where {T<:AbstractString}, width::Real, pos::Point, linefunc::Function;
-    rightgutter=5,
-    leading=0)
-    lines = textlines(s, width; rightgutter=rightgutter)
+function textwrap(
+        s::T where {T <: AbstractString}, width::Real, pos::Point, linefunc::Function;
+        rightgutter = 5,
+        leading = 0
+    )
+    lines = textlines(s, width; rightgutter = rightgutter)
     filter!(!isempty, lines)
-    textbox(lines, pos, linefunc=linefunc, leading=leading)
+    return textbox(lines, pos, linefunc = linefunc, leading = leading)
 end
 
-textwrap(s::T where {T<:AbstractString}, width::Real, pos::Point; kwargs...) =
-    textwrap(s, width, pos, (linenumber, linetext, startpos, height) -> ();
-        kwargs...)
+textwrap(s::T where {T <: AbstractString}, width::Real, pos::Point; kwargs...) =
+    textwrap(
+    s, width, pos, (linenumber, linetext, startpos, height) -> ();
+    kwargs...
+)
 
 """
     texttrack(txt, pos, tracking;
@@ -851,11 +880,13 @@ clipreset()
 
 TODO Is it possible to fix strings with combining characters such as "\u0308"?
 """
-function texttrack(txt::T where {T<:AbstractString}, pos, tracking, fsize;
-    action=:fill,
-    halign=:left,
-    valign=:baseline,
-    startnewpath=true)
+function texttrack(
+        txt::T where {T <: AbstractString}, pos, tracking, fsize;
+        action = :fill,
+        halign = :left,
+        valign = :baseline,
+        startnewpath = true
+    )
 
     advances = []
     emspacewidth = textextents(" ")[5]
@@ -903,24 +934,28 @@ function texttrack(txt::T where {T<:AbstractString}, pos, tracking, fsize;
 
     # draw the text
     for (n, c) in enumerate(txt)
-        textpath(string(c), newpos, _action, halign=:left, startnewpath=startnewpath)
+        textpath(string(c), newpos, _action, halign = :left, startnewpath = startnewpath)
         # calculate new position based on precalculated widths plus the tracking
         newpos = Point(newpos.x + advances[n] + ((tracking / 1000) * fsize), newpos.y)
     end
-    if action == :clip
+    return if action == :clip
         do_action(:clip)
     end
 end
 
-texttrack(txt::T where {T<:AbstractString}, pos, tracking;
-    action=:fill,
-    halign=:left,
-    valign=:baseline,
-    startnewpath=true) = texttrack(txt, pos, tracking, get_fontsize();
-    action=action,
-    halign=halign,
-    valign=valign,
-    startnewpath=startnewpath)
+texttrack(
+    txt::T where {T <: AbstractString}, pos, tracking;
+    action = :fill,
+    halign = :left,
+    valign = :baseline,
+    startnewpath = true
+) = texttrack(
+    txt, pos, tracking, get_fontsize();
+    action = action,
+    halign = halign,
+    valign = valign,
+    startnewpath = startnewpath
+)
 
 """
     textplace(txt::T where T <: AbstractString, pos::Point, params::Vector;
@@ -980,14 +1015,16 @@ txtpos = textplace("93—4!", O - (200, 0), [
     ])
 ```
 """
-function textplace(txt::T where {T<:AbstractString}, pos::Point, params::Vector;
-    action=:fill,
-    startnewpath=false)
+function textplace(
+        txt::T where {T <: AbstractString}, pos::Point, params::Vector;
+        action = :fill,
+        startnewpath = false
+    )
     @layer begin
         textpos = Point(pos.x, pos.y)
-        currentparams = (face="", size=12, color=colorant"black", kern=0, shift=0, advance=true,)
+        currentparams = (face = "", size = 12, color = colorant"black", kern = 0, shift = 0, advance = true)
         for (n, c) in enumerate(txt)
-            currentparams = merge(currentparams, (kern=0, shift=0, advance=true,))
+            currentparams = merge(currentparams, (kern = 0, shift = 0, advance = true))
             if n <= length(params)
                 currentparams = merge(currentparams, params[n])
             end
@@ -996,7 +1033,7 @@ function textplace(txt::T where {T<:AbstractString}, pos::Point, params::Vector;
             sethue(currentparams.color)
             xbearing, ybearing, textwidth, textheight, xadvance, yadvance = textextents(string(c))
             temp_text_pos = Point(textpos.x + currentparams.kern, textpos.y - currentparams.shift)
-            textoutlines(string(c), temp_text_pos, action=action, halign=:left, startnewpath=startnewpath)
+            textoutlines(string(c), temp_text_pos, action = action, halign = :left, startnewpath = startnewpath)
             if currentparams.advance == true
                 textpos += (xadvance + currentparams.kern, 0)
             end
@@ -1039,9 +1076,11 @@ the calculated values:
     improvements welcome!
 
 """
-function textfit(s::T where {T<:AbstractString}, bbox::BoundingBox, maxfontsize=800;
-    horizontalmargin=3,
-    leading=110)
+function textfit(
+        s::T where {T <: AbstractString}, bbox::BoundingBox, maxfontsize = 800;
+        horizontalmargin = 3,
+        leading = 110
+    )
     @layer begin
         bbox = bbox - horizontalmargin
         width = boxwidth(bbox)
@@ -1121,7 +1160,7 @@ function textfit(s::T where {T<:AbstractString}, bbox::BoundingBox, maxfontsize=
         end
         # return top position, bottom position
     end
-    return (fontsize=fsize, linecount=length(lines), finalpos=textpos)
+    return (fontsize = fsize, linecount = length(lines), finalpos = textpos)
 end
 
 """
@@ -1164,20 +1203,22 @@ final value of the index, between 0.0 and 1.0. If the
 returned index value is less than 1, this means that the
 text supplied ran out before the end of the polygon was reached.
 """
-function textonpoly(str::T where {T<:AbstractString}, pgon;
-    tracking=0,
-    startoffset=0.0,
-    baselineshift=0.0,
-    closed=false)
-    pdist = polydistances(pgon, closed=closed)
-    pgondist = polyperimeter(pgon, closed=closed)
+function textonpoly(
+        str::T where {T <: AbstractString}, pgon;
+        tracking = 0,
+        startoffset = 0.0,
+        baselineshift = 0.0,
+        closed = false
+    )
+    pdist = polydistances(pgon, closed = closed)
+    pgondist = polyperimeter(pgon, closed = closed)
     currentindex = startoffset
     characters_drawn = 1
 
     # hack: we can't find the slope of the line at its end
     # kludge: extend last segment
     if !closed
-        push!(pgon, between(pgon[end-1], pgon[end], 1.0001))
+        push!(pgon, between(pgon[end - 1], pgon[end], 1.0001))
     end
     for (n, c) in enumerate(str)
         glyph = string(c)
@@ -1185,47 +1226,55 @@ function textonpoly(str::T where {T<:AbstractString}, pgon;
         if glyph == " "
             # we need the dimensions of the space character
             glyph_x_bearing,
-            glyph_y_bearing,
-            glyph_width,
-            glyph_height,
-            glyph_x_advance,
-            glyph_y_advance =
+                glyph_y_bearing,
+                glyph_width,
+                glyph_height,
+                glyph_x_advance,
+                glyph_y_advance =
                 textextents("m m") .- textextents("mm")
         else
             glyph_x_bearing,
-            glyph_y_bearing,
-            glyph_width,
-            glyph_height,
-            glyph_x_advance,
-            glyph_y_advance = textextents(glyph)
+                glyph_y_bearing,
+                glyph_width,
+                glyph_height,
+                glyph_x_advance,
+                glyph_y_advance = textextents(glyph)
         end
 
         currentindex += (glyph_width / 2 + glyph_x_bearing + tracking) / pgondist
         # find slope of line at the current location
         θ = slope(
-            last(polyportion(
-                pgon,
-                mod(currentindex - 0.0001, 1.0),
-                closed=false,
-                pdist=pdist
-            )),
-            last(polyportion(
-                pgon,
-                mod(currentindex + 0.0001, 1.0),
-                closed=false,
-                pdist=pdist
-            )),
+            last(
+                polyportion(
+                    pgon,
+                    mod(currentindex - 0.0001, 1.0),
+                    closed = false,
+                    pdist = pdist
+                )
+            ),
+            last(
+                polyportion(
+                    pgon,
+                    mod(currentindex + 0.0001, 1.0),
+                    closed = false,
+                    pdist = pdist
+                )
+            ),
         )
         # move to the position for the middle of the glyph
         @layer begin
-            translate(last(polyportion(
-                pgon,
-                currentindex,
-                closed=closed,
-            )))
+            translate(
+                last(
+                    polyportion(
+                        pgon,
+                        currentindex,
+                        closed = closed,
+                    )
+                )
+            )
             rotate(θ)
             # draw the glyph
-            text(glyph, O + (0, -baselineshift), halign=:center)
+            text(glyph, O + (0, -baselineshift), halign = :center)
         end
         # move on
         currentindex +=
@@ -1255,7 +1304,7 @@ function _textformat(str::String, pos::Point, defaultparams)
             # newline required?
             if pos.x > (defaultparams.position.x + defaultparams.width) - tx[3]
                 # return to left edge of text block but one line down
-                pos = Point(defaultparams.position.x, pos.y + defaultparams.fontsize * (defaultparams.leading/100))
+                pos = Point(defaultparams.position.x, pos.y + defaultparams.fontsize * (defaultparams.leading / 100))
             end
         end
     end # split
@@ -1280,7 +1329,7 @@ function _textformat_tuple(str::String, pos::Point, tempparams, defaultparams)
         # newline required?
         if pos.x > (defaultparams.position.x + defaultparams.width) - tx[3]
             # return to left edge of text block but one 'line' down
-            pos = Point(defaultparams.position.x, pos.y + (tempparams.fontsize * (tempparams.leading/100)))
+            pos = Point(defaultparams.position.x, pos.y + (tempparams.fontsize * (tempparams.leading / 100)))
         end
     end
     return pos
@@ -1364,15 +1413,19 @@ end
 """
 function textformat(args...; kwargs...)
     # add any keywords to the defaults
-    defaultparams = merge((color=getcolor(),
-            fontsize=get_fontsize(),
-            fontface="Helvetica",
-            leading=120,
-            baseline=0, # shift upwards if positive
-            prolog=nothing,
-            advance=1.0, # always advance after string if 1.0
-            position=Point(0, 0),
-            width=300,), values(kwargs))
+    defaultparams = merge(
+        (
+            color = getcolor(),
+            fontsize = get_fontsize(),
+            fontface = "Helvetica",
+            leading = 120,
+            baseline = 0, # shift upwards if positive
+            prolog = nothing,
+            advance = 1.0, # always advance after string if 1.0
+            position = Point(0, 0),
+            width = 300,
+        ), values(kwargs)
+    )
     @layer begin
         pos = defaultparams.position
         width = defaultparams.width
@@ -1385,14 +1438,18 @@ function textformat(args...; kwargs...)
             if arg isa NamedTuple
                 # get the temporary parameters, use defaults for the others
                 # righmost value takes priority
-                tempparams = merge((color=defaultparams.color,
-                        advance=defaultparams.advance,
-                        prolog=defaultparams.prolog,
-                        leading=defaultparams.leading,
-                        baseline=defaultparams.baseline,
-                        fontsize=defaultparams.fontsize,
-                        fontface=defaultparams.fontface,),
-                    arg)
+                tempparams = merge(
+                    (
+                        color = defaultparams.color,
+                        advance = defaultparams.advance,
+                        prolog = defaultparams.prolog,
+                        leading = defaultparams.leading,
+                        baseline = defaultparams.baseline,
+                        fontsize = defaultparams.fontsize,
+                        fontface = defaultparams.fontface,
+                    ),
+                    arg
+                )
                 if !haskey(tempparams, :text)
                     throw(error("textformat(): there's no `text` field in the tuple $(arg)"))
                 end

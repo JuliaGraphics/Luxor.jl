@@ -122,6 +122,15 @@ end
     finish()
 end
 
+@testset "linechart aspectratio" begin
+    Drawing(600, 400, :rec)
+    @test_throws ErrorException linechart(1:5, rand(5), aspectratio=0)
+    @test_throws ErrorException linechart(1:5, rand(5), aspectratio="wide")
+    # xscale must be :linear or :log10
+    @test_throws ErrorException linechart(1:5, rand(5), xscale=2, yscale=3, aspectratio=1)
+    finish()
+end
+
 @testset "linechart errors and graphics state" begin
     Drawing(600, 400, :rec)
     origin()
@@ -206,4 +215,5 @@ using ColorSchemes
         legendbackground=ColorSchemes.viridis, legendposition=:right).positions) == 2
     @test Luxor.sethue().r == 0.0
     finish()
+    preview()
 end

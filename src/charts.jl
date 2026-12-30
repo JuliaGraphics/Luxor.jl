@@ -4,12 +4,15 @@
 _chart_colors(c::ColorScheme) = c.colors
 _chart_colors(c) = c
 
+const _lc_palette = ColorSchemes.seaborn_colorblind.colors
+
 """
     barchart(values;
             boundingbox = BoundingBox(O + (-250, -120), O + (250, 120)),
             bargap=10,
             margin = 5,
             border=false,
+            color = none,
             labels=false,
             labelfunction = (values, i, lowpos, highpos, barwidth, scaledvalue) -> begin
                     label(string(values[i]), :n, highpos, offset=10)
@@ -30,6 +33,9 @@ Text labels are drawn if the keyword `labels=true`.
 Bars grow from zero: upwards for positive values, downwards for negative ones, and the scale
 always includes zero. The function returns a vector of points; each is the center of a bar on
 the zero line. `zeroline=false` hides the line drawn at zero when there are negative values.
+`aspectratio` is the height of the plot area divided by its width (2 is twice as high as wide),
+or `:equal` to make one unit of value as long as the width of one bar slot;
+the chart is shrunk, centered, inside `boundingbox` to fit.
 
 Draw a Fibonacci sequence as a barchart:
 
@@ -65,30 +71,6 @@ function myprologfunction(values, basepoint, minbarrange, maxbarrange, barcharth
     end
 end
 ```
-
-Draw a ColorSchemes swatch:
-
-```julia
-using Luxor, ColorSchemes
-csn = rand(collect(keys(colorschemes)))
-cs = colorschemes[csn]
-@svg begin
-    barchart(
-        boundingbox = BoundingBox(Point(-240, -20), Point(240, 20)),
-        fill(1, length(cs)),
-        bargap = 0.0, margin = 0, border = false,
-        color = cs,
-        barfunction = (values, i, lowpos, highpos, barwidth, scaledvalue) -> begin
-            sethue(cs.colors[i])
-            setline(1)
-            box(
-                Point(lowpos.x - barwidth / 2, lowpos.y), Point(highpos.x + barwidth / 2, highpos.y),
-                action = :fillstroke
-            )
-        end
-    )
-end 600 200 "/tmp/\$(csn)-swatch.svg"
-```
 """
 function barchart(
         values;
@@ -107,6 +89,7 @@ function barchart(
         end,
         prologfunction = (values, basepoint, minbarrange, maxbarrange, barchartheight) -> (),
         zeroline = true,
+        aspectratio = nothing,
         color = nothing,
         xlabels = nothing,
         title = "",
@@ -119,17 +102,46 @@ function barchart(
     if any(gaps)
         values = [g ? 0.0 : Float64(v) for (v, g) in zip(values, gaps)]
     end
-    # make room for the title, labels and tick labels inside the boundingbox
-    boundingbox = BoundingBox(boundingbox.corner1, boundingbox.corner2)
+    aspectratio === nothing || aspectratio === :equal || (aspectratio isa Real && aspectratio > 0) ||
+        error("barchart() - aspectratio must be a positive number or :equal")
     fs = get_fontsize()
-    outer = BoundingBox(boundingbox.corner1, boundingbox.corner2)
-    boundingbox.corner1 += (isempty(ylabel) ? 0 : 1.5fs, isempty(title) ? 0 : 2fs)
-    boundingbox.corner2 -= (0, (xlabels === nothing ? 0 : 1.5fs + margin) + (isempty(xlabel) ? 0 : 1.5fs))
     minvalue, maxvalue = extrema(values)
-    barchartwidth = boxwidth(boundingbox) - 2bargap - 2margin
     # leave room for value labels above the tallest and below the lowest bars
     toppad = labels && maxvalue > 0 ? 1.5fs : 0.0
     bottompad = labels && minvalue < 0 ? 1.5fs : 0.0
+    # make room for the title, labels and tick labels inside the boundingbox
+    left = isempty(ylabel) ? 0.0 : 1.5fs
+    above = isempty(title) ? 0.0 : 2fs
+    below = (xlabels === nothing ? 0.0 : 1.5fs + margin) + (isempty(xlabel) ? 0.0 : 1.5fs)
+    outer = BoundingBox(boundingbox.corner1, boundingbox.corner2)
+    if aspectratio !== nothing
+        # shrink, centered: a number is height / width of the plot area; :equal makes one
+        # unit of value as long as the width of one bar slot
+        c = 2margin + toppad + bottompad
+        w = boxwidth(outer) - left
+        h = boxheight(outer) - above - below
+        (w > 0 && h > c) || error("barchart() - the boundingbox is too small")
+        if aspectratio === :equal
+            yspan = max(maxvalue, 0.0) - min(minvalue, 0.0)
+            yspan == 0 && (yspan = 1.0)   # all zero: the same range that is used for drawing
+            wanted = length(values) / yspan   # width / bar height
+            fitted = h - c
+        else
+            wanted = 1 / Float64(aspectratio)   # width / height
+            fitted = h
+        end
+        if w > wanted * fitted
+            d = (w - wanted * fitted) / 2
+            outer = BoundingBox(outer.corner1 + (d, 0), outer.corner2 - (d, 0))
+        else
+            d = (fitted - w / wanted) / 2
+            outer = BoundingBox(outer.corner1 + (0, d), outer.corner2 - (0, d))
+        end
+        # the margins and value labels must still leave room for the bars
+        boxheight(outer) - above - below > c || error("barchart() - the boundingbox is too small")
+    end
+    boundingbox = BoundingBox(outer.corner1 + (left, above), outer.corner2 - (0, below))
+    barchartwidth = boxwidth(boundingbox) - 2bargap - 2margin
     barchartheight = boxheight(boundingbox) - 2margin - toppad - bottompad
     barwidth = (barchartwidth - 2bargap) / length(values)
     if barwidth < 0.1
@@ -196,51 +208,73 @@ Accepts the same keywords as `barchart(values)`.
 """
 barchart(x, y; kwargs...) = barchart(y; xlabels = x, kwargs...)
 
-# ================================ #
 """
     linechart(y; kwargs...)
     linechart(x, y; kwargs...)
     linechart(f::Function, x; kwargs...)
 
-Draw a line chart and/or scatter chart of one or more series, fitted inside `boundingbox`,
-on the current drawing. Axes and text use the current color.
+Draw a line chart and/or scatter chart of one or more
+series, fitted inside `boundingbox`, on the current drawing.
+Axes and text use the current color.
 
-`y`: a vector of numbers, a vector of vectors, a matrix (one series per column), a
-vector of Points or `(x, y)` tuples (data values, y increasing upwards), a function,
-or a vector of functions. `x`: numbers, dates, strings, or one vector per series.
-`missing`, `nothing`, `NaN` and `Inf` leave gaps.
+`y`: a vector of numbers, a vector of vectors, a matrix (one
+series per column), a vector of Points or `(x, y)` tuples
+(data values, y increasing upwards), a function, or a vector
+of functions. `x`: numbers, dates, strings, or one vector
+per series. `missing`, `nothing`, `NaN` and `Inf` leave
+gaps.
 
-Series keywords take one value, or a vector with one value per series (cycled):
+Series keywords take one value, or a vector with one value
+per series (cycled):
 
-- `style`: `:line`, `:scatter`, `:both`, `:step`, `:stem`, `:area`
-- `color` (a color, a vector of colors or a `ColorScheme`), `linewidth`, `linestyle` (a `setdash()` symbol or vector), `smooth`
-- `marker`: `:circle`, `:square`, `:diamond`, `:triangle`, `:invertedtriangle`, `:cross`,
-  `:plus`, `:star`, `:none`, or `(position, size) -> ...`
+- `style`: `:line`, `:scatter`, `:both`, `:step`, `:stem`,
+  `:area`
+- `color` (a color, a vector of colors or a `ColorScheme`),
+  `linewidth`, `linestyle` (a `setdash()` symbol or vector),
+  `smooth`
+- `marker`: `:circle`, `:square`, `:diamond`, `:triangle`,
+  `:invertedtriangle`, `:cross`, `:plus`, `:star`, `:none`,
+  or `(position, size) -> ...`
 - `markersize`: a radius, or `(series, i, x, y) -> radius`
 
-Axis keywords: `xlims`/`ylims` (`(low, high)`, either may be `nothing`), `xscale`/`yscale`
-(`:linear`, `:log10`), `xflip`, `yflip`, `xticks`/`yticks` (a count, a vector of values or
-`value => label` pairs, or `:none`), `xformat`/`yformat` (`value -> string`), `xtickangle`,
-`grid` (`true`, `false`, `:x`, `:y`), `frame` (`:axes`, `:box`, `:none`), `zerolines`.
+Axis keywords: `xlims`/`ylims` (`(low, high)`, either may be
+`nothing`), `xscale`/`yscale` (`:linear`, `:log10`),
+`xflip`, `yflip`, `xticks`/`yticks` (a count, a vector of
+values or `value => label` pairs, or `:none`),
+`xformat`/`yformat` (`value -> string`), `xtickangle`,
+`grid` (`true`, `false`, `:x`, `:y`), `frame` (`:axes`,
+`:box`, `:none`), `zerolines`.
 
-Annotation keywords: `title`, `xlabel`, `ylabel`, `legend` (vector of names),
-`legendposition` (`:topright`, `:topleft`, `:bottomright`, `:bottomleft`, `:right`),
-`legendcolor` (text color, default the current color), `legendbackground` (box color, default
-`background` or white; not drawn for `:right`),
-`pointlabels` (`true` or `(series, i, x, y) -> string`), `hlines`, `vlines`,
-`xerror`/`yerror` (a number, a vector, `(lower, upper)`, or a vector of these per series).
+Annotation keywords: `title`, `xlabel`, `ylabel`, `legend`
+(vector of names), `legendposition` (`:topright`,
+`:topleft`, `:bottomright`, `:bottomleft`, `:right`),
+`legendcolor` (text color, default the current color),
+`legendbackground` (box color, default `background` or
+white; not drawn for `:right`), `pointlabels` (`true` or
+`(series, i, x, y) -> string`), `hlines`, `vlines`,
+`xerror`/`yerror` (a number, a vector, `(lower, upper)`, or
+a vector of these per series).
 
-Font keywords: `fontsize` and `fontface` set the default for all text. `titlefont`, `axisfont`
-(axis labels), `tickfont`, `legendfont` and `pointlabelfont` each take a size, a face name, or
-`(face, size)`. The title is 1.3 times `fontsize` by default.
+Font keywords: `fontsize` and `fontface` set the default for
+all text. `titlefont`, `axisfont` (axis labels), `tickfont`,
+`legendfont` and `pointlabelfont` each take a size, a face
+name, or `(face, size)`. The title is 1.3 times `fontsize`
+by default.
 
-Other keywords: `boundingbox`, `margin`, `background` (data area color),
-`baseline` (for `:area` and `:stem`), `prolog` and `epilog` (called with the returned
-value before and after the data are drawn).
+Other keywords: `boundingbox`, `margin`, `aspectratio`
+(height of the plot area divided by its width, so 2 is twice
+as high as wide; or `:equal` for x and y units of the same
+length, which needs numeric x values and `xscale` equal to
+`yscale`; the plot area is shrunk and centered inside
+`boundingbox` to fit), `background` (plot area color),
+`baseline` (for `:area` and `:stem`), `prolog` and `epilog`
+(called with the returned value before and after the data
+are drawn).
 
-Returns a named tuple: `positions` (a vector of Points for each series, with
-`Point(NaN, NaN)` for gaps), `chartbox`, `topoint(x, y)` (data to drawing coordinates),
-`xlims`, `ylims`, `xticks` and `yticks`.
+Returns a named tuple: `positions` (a vector of Points for
+each series, with `Point(NaN, NaN)` for gaps), `chartbox`,
+`topoint(x, y)` (data to drawing coordinates), `xlims`,
+`ylims`, `xticks` and `yticks`.
 
 ```julia
 @draw linechart([sin, cos], range(0, 2π, length=50), legend=["sin", "cos"])
@@ -256,14 +290,13 @@ linechart(f::Function, x; kwargs...) = linechart(x, f; kwargs...)
 
 linechart(fs::AbstractVector{<:Function}, x; kwargs...) = linechart(x, fs; kwargs...)
 
-const _lc_palette = ColorSchemes.seaborn_colorblind.colors
-
 _lc_number(v::Real) = isfinite(v) ? Float64(v) : NaN
 _lc_number(::Union{Missing, Nothing}) = NaN
 _lc_number(v::Dates.TimeType) = Float64(Dates.value(Dates.DateTime(v)))
 
 # x values can also be category names
 _lc_x(v, categories) = _lc_number(v)
+
 function _lc_x(v::Union{AbstractString, Symbol, AbstractChar}, categories)
     i = findfirst(==(string(v)), categories)
     i === nothing && error("linechart() - unknown category $v")
@@ -289,7 +322,7 @@ end
 # returns (vector of (x, y) Float64 vectors, x kind, category names)
 function _lc_series(x, y)
     ys = _lc_split(y)
-    isempty(ys) && error("linechart() - there's no data to draw")
+    isempty(ys) && error("linechart() - there's no data to plot")
     pervector = x isa AbstractVector && !isempty(x) && all(v -> v isa AbstractVector, x)
     if pervector && length(x) != length(ys)
         error("linechart() - $(length(x)) x vectors supplied for $(length(ys)) series")
@@ -336,6 +369,7 @@ end
 # the value of a per-series keyword for series k
 _lc_pick(v, k) = v
 _lc_pick(v::AbstractVector, k) = v[mod1(k, length(v))]
+
 # a vector of numbers is a single dash pattern
 _lc_pickdash(v, k) = v isa AbstractVector && all(d -> d isa Real, v) ? v : _lc_pick(v, k)
 
@@ -358,8 +392,6 @@ function _lc_errors(err, k, nseries, n)
     length(err) == nseries || error("linechart() - supply one error specification per series")
     return _lc_errors(err[k], 1, 1, n)
 end
-
-# ---- limits, ticks and formatting
 
 # transform between data values and axis values
 _lc_forward(v, islog) = islog ? (v > 0 ? log10(v) : NaN) : v
@@ -422,7 +454,7 @@ function _lc_format(v, step)
         abs(m) >= 10 && ((m, e) = (m / 10, e + 1))
         return string(isinteger(m) ? string(Int(m)) : string(m), "e", e)
     end
-    # the number of decimal places needed to show the step
+    # number of decimal places needed to show the step
     d = 0
     while d < 10 && !isapprox(step * exp10(d), round(step * exp10(d)), rtol = 1.0e-6)
         d += 1
@@ -528,7 +560,7 @@ function _lc_ticks(spec, formatter, lims, islog, kind, categories, n)
     return values[keep], labels[keep]
 end
 
-# ---- drawing
+# let's draw some stuff
 
 _lc_width(s) = isempty(s) ? 0.0 : textextents(s)[5]
 
@@ -557,6 +589,7 @@ function _lc_widths(items, font)
         grestore()
     end
 end
+
 _lc_isgap(p) = isnan(p.x) || isnan(p.y)
 
 function _lc_marker(shape, p, r)
@@ -582,7 +615,7 @@ function _lc_marker(shape, p, r)
     end
 end
 
-# split a series into runs of consecutive finite points
+# split series into runs
 function _lc_runs(pts)
     runs = [Point[]]
     for p in pts
@@ -595,7 +628,10 @@ function _lc_runs(pts)
     return filter!(!isempty, runs)
 end
 
-# tangents for smooth curves: monotone cubic when x is monotonic, else Catmull-Rom
+# tangents for smooth curves: 
+# monotone cubic when x is monotonic, else Catmull-Rom
+# TODO = refactor
+
 function _lc_tangents(pts)
     n = length(pts)
     dx = [pts[i + 1].x - pts[i].x for i in 1:(n - 1)]
@@ -616,7 +652,8 @@ function _lc_tangents(pts)
     return [Point(h[i], m[i] * h[i]) / 3 for i in 1:n]
 end
 
-# add the path for one run of points to the current path
+# add the path 
+
 function _lc_trace(pts, style, smooth)
     move(pts[1])
     return if style === :step
@@ -639,7 +676,7 @@ function _linechart(
         boundingbox = BoundingBox(O + (-250, -175), O + (250, 175)), margin = 5,
         fontsize = 10, fontface = nothing, titlefont = nothing, axisfont = nothing,
         tickfont = nothing, legendfont = nothing, pointlabelfont = nothing,
-        background = nothing, baseline = 0,
+        background = nothing, baseline = 0, aspectratio = nothing,
         style = :line, color = _lc_palette, linewidth = 1.5, linestyle = :solid,
         smooth = false, marker = nothing, markersize = 3,
         xlims = nothing, ylims = nothing, xscale = :linear, yscale = :linear,
@@ -661,6 +698,12 @@ function _linechart(
     end
     xlog, ylog = xscale === :log10, yscale === :log10
     xlog && kind != :number && error("linechart() - log x scale needs numeric x values")
+    aspectratio === nothing || aspectratio === :equal || (aspectratio isa Real && aspectratio > 0) ||
+        error("linechart() - aspectratio must be a positive number or :equal")
+    if aspectratio === :equal
+        kind == :number || error("linechart() - aspectratio = :equal needs numeric x values")
+        xscale === yscale || error("linechart() - aspectratio = :equal needs xscale and yscale to be the same")
+    end
     frame in (:axes, :box, :none) || error("linechart() - unknown frame $frame")
     legendposition in (:topright, :topleft, :bottomright, :bottomleft, :right) ||
         error("linechart() - unknown legendposition $legendposition")
@@ -708,7 +751,7 @@ function _linechart(
     result = nothing
     gsave()
     try
-        fontface === nothing || Luxor.fontface(fontface)
+        fontface === nothing || Luxor.fontface(fontface) # Toy API
         Luxor.fontsize(fontsize)
         titlef, axisf, tickf = _lc_font(titlefont, 1.3fontsize), _lc_font(axisfont, fontsize), _lc_font(tickfont, fontsize)
         legendf, pointf = _lc_font(legendfont, fontsize), _lc_font(pointlabelfont, fontsize)
@@ -717,37 +760,52 @@ function _linechart(
         gap, ticklength = 0.4fontsize, 0.4fontsize
 
         # layout: vertical first, because y tick labels set the left margin
-        outer = (
-            top = boundingbox.corner1.y + margin, bottom = boundingbox.corner2.y - margin,
-            left = boundingbox.corner1.x + margin, right = boundingbox.corner2.x - margin,
-        )
-        top = outer.top + (isempty(title) ? 0.6fontsize : titlef.size + 2gap)
-        legendwidth = isempty(legendnames) ? 0.0 : maximum(_lc_widths(legendnames, legendf)) + 2.5legendf.size + 2gap
-        outside = !isempty(legendnames) && legendposition === :right
+        local outer, top, bottom, left, right, height, width, angle, roughlabels, widest, yv, ylabels
+        local legendwidth, outside
 
-        # x tick labels may be rotated, so find out how tall they are
-        angle = Float64(xtickangle)
-        _, roughlabels = _lc_ticks(xticks, xformat, xl, xlog, kind, categories, 6)
-        widest = isempty(roughlabels) ? 0.0 : maximum(_lc_widths(roughlabels, tickf))
-        xtickheight = isempty(roughlabels) ? 0.0 : tickf.size + abs(sin(angle)) * widest
-        bottom = outer.bottom - xtickheight - ticklength - gap - (isempty(xlabel) ? 0.0 : axisf.size + 2gap)
-        height = bottom - top
-        height > 0 || error("linechart() - the boundingbox is too short")
+        # with an aspectratio the plot area is shrunk, a little more on each pass, to fit it:
+        # a number is height / width of the plot area; :equal makes x and y units the same length
+        wh = aspectratio === nothing ? nothing :
+            aspectratio === :equal ? (xl[2] - xl[1]) / (yl[2] - yl[1]) :
+            1 / Float64(aspectratio)
+        shrink = (0.0, 0.0)
+        for pass in 1:5
+            outer = (
+                top = boundingbox.corner1.y + margin + shrink[2], bottom = boundingbox.corner2.y - margin - shrink[2],
+                left = boundingbox.corner1.x + margin + shrink[1], right = boundingbox.corner2.x - margin - shrink[1],
+            )
+            top = outer.top + (isempty(title) ? 0.6fontsize : titlef.size + 2gap)
+            legendwidth = isempty(legendnames) ? 0.0 : maximum(_lc_widths(legendnames, legendf)) + 2.5legendf.size + 2gap
+            outside = !isempty(legendnames) && legendposition === :right
 
-        ycount = clamp(floor(Int, height / 3tickf.size), 2, 8)
-        yv, ylabels = _lc_ticks(yticks, yformat, yl, ylog, :number, String[], ycount)
-        left = outer.left + (isempty(ylabels) ? 0.0 : maximum(_lc_widths(ylabels, tickf)) + ticklength + gap) +
-            (isempty(ylabel) ? 0.0 : axisf.size + 2gap)
-        right = outer.right - (outside ? legendwidth + gap : 0.0)
-        # leave room for half of the last x tick label
-        right -= isempty(roughlabels) || angle != 0 ? 0.0 : _lc_widths([last(roughlabels)], tickf)[1] / 2
-        # rotated labels stick out sideways from the first or last tick
-        if angle != 0 && !isempty(roughlabels)
-            overhang = abs(cos(angle)) * widest
-            angle < 0 ? (left = max(left, outer.left + overhang)) : (right = min(right, outer.right - overhang))
+            # x tick labels may be rotated, so find out how tall they are
+            angle = Float64(xtickangle)
+            _, roughlabels = _lc_ticks(xticks, xformat, xl, xlog, kind, categories, 6)
+            widest = isempty(roughlabels) ? 0.0 : maximum(_lc_widths(roughlabels, tickf))
+            xtickheight = isempty(roughlabels) ? 0.0 : tickf.size + abs(sin(angle)) * widest
+            bottom = outer.bottom - xtickheight - ticklength - gap - (isempty(xlabel) ? 0.0 : axisf.size + 2gap)
+            height = bottom - top
+            height > 0 || error("linechart() - the boundingbox is too short")
+
+            ycount = clamp(floor(Int, height / 3tickf.size), 2, 8)
+            yv, ylabels = _lc_ticks(yticks, yformat, yl, ylog, :number, String[], ycount)
+            left = outer.left + (isempty(ylabels) ? 0.0 : maximum(_lc_widths(ylabels, tickf)) + ticklength + gap) +
+                (isempty(ylabel) ? 0.0 : axisf.size + 2gap)
+            right = outer.right - (outside ? legendwidth + gap : 0.0)
+            # leave room for half of the last x tick label
+            right -= isempty(roughlabels) || angle != 0 ? 0.0 : _lc_widths([last(roughlabels)], tickf)[1] / 2
+            # rotated labels stick out sideways from the first or last tick
+            if angle != 0 && !isempty(roughlabels)
+                overhang = abs(cos(angle)) * widest
+                angle < 0 ? (left = max(left, outer.left + overhang)) : (right = min(right, outer.right - overhang))
+            end
+            width = right - left
+            width > 0 || error("linechart() - the boundingbox is too narrow")
+            wh === nothing && break
+            abs(width / height - wh) <= 1.0e-6 * wh && break
+            shrink = width > wh * height ? (shrink[1] + (width - wh * height) / 2, shrink[2]) :
+                (shrink[1], shrink[2] + (height - width / wh) / 2)
         end
-        width = right - left
-        width > 0 || error("linechart() - the boundingbox is too narrow")
 
         # reduce the number of x ticks until the labels fit
         xcount = kind == :category ? length(categories) : 10
@@ -798,8 +856,10 @@ function _linechart(
                 foreach(v -> line(Point(left, screeny(v)), Point(right, screeny(v)), :stroke), yv)
             end
         end
-        @layer prolog(result)
 
+        @layer begin
+            prolog(result)
+        end
         # everything in this layer is clipped to the data area
         @layer begin
             box(chartbox, action = :clip)
@@ -987,7 +1047,9 @@ function _linechart(
                 end
             end
         end
-        @layer epilog(result)
+        @layer begin
+            epilog(result)
+        end
     finally
         newpath()
         grestore()

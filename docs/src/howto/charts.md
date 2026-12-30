@@ -6,17 +6,86 @@ end
 
 # Charts
 
-Luxor.jl is not intended to be a charting package. However, it does provides functions that can generate very simple charts, in case you don't want to incur the additional demands of installing a fully-capable professional package such as Plots.jl or Makie.jl just to draw a simple chart.
+Luxor.jl is not intended to be a charting package. However, it does provide functions that can generate very simple charts, in case you don't want to incur the additional demands of installing a fully-capable professional package such as Plots.jl or Makie.jl just to draw a simple chart.
 
 Luxor's chart functions are [`linechart()`](@ref) and [`barchart()`](@ref).
 
-You use keywords to set the values you require. 
+## Simple barcharts
 
-## Simple charts
+For simple barcharts, use the [`barchart`](@ref) function, supplying an array of numbers. Graphics are added to the current drawing:
 
-The `linechart()` and `barchart()` functions add graphics to the current drawing. It uses the current foreground color (as set with `sethue()` or `setcolor()`) for chart decoration, and it uses the current font (as set with `fontsize()`, using the Toy API), but not the font size, for text labels. By default, colors in the `ColorSchemes.seaborn_colorblind` colorscheme are used for coloring each series. There is no separate chart background, but you can set a background color for the data area of the chart with a keyword. 
+```@example
+using Luxor, ColorSchemes
+@drawsvg begin
+background("antiquewhite")
+fontsize(7)
+sethue("black")
+v = rand(-100:100, 25)
+barchart(v, labels=true, color = ColorSchemes.batlow10)
+end
+```
 
-A chart fits inside a bounding box - you can specify the size and shape of the chart by supplying a bounding box to the `boundingbox` keyword. The default is `BoundingBox(O + (-250, -120), O + (250, 120))`.
+To change the way the bars and labels are drawn, define some functions and pass them as keyword arguments:
+
+```@example
+using Luxor, Colors
+
+function mybarfunction(values, i, low, high, barwidth, scaledvalue)
+    return @layer begin
+        extremes = extrema(values)
+        sethue(Colors.HSB(rescale(values[i], extremes[1], extremes[2], 0, 360), 1.0, 0.5))
+        csize = rescale(values[i], extremes[1], extremes[2], 5, 15)
+        circle(high, csize, action = :fill)
+        setline(1)
+        sethue("blue")
+        line(low, high, action = :stroke)
+        sethue("white")
+        text(string(values[i]), high, halign = :center, valign = :middle)
+    end
+end
+
+function mylabelfunction(values, i, low, high, barwidth, scaledvalue)
+    return @layer begin
+        translate(low)
+        text(string(values[i]), O + (0, 10), halign = :center, valign = :middle)
+    end
+end
+
+@drawsvg begin
+    v = rand(-100:100, 15)
+    bbox = BoundingBox() * 0.8
+    box(bbox, action = :clip)
+    sethue("cyan")
+    p = barchart(
+        v,
+        boundingbox = bbox,
+        aspectratio = 0.618,
+        barfunction = mybarfunction,
+        labelfunction = mylabelfunction,
+        zeroline = true,
+    )
+end
+```
+
+## Simple line charts
+
+The `linechart()` function adds graphics to the current drawing. They use the current foreground color (as set with `sethue()` or `setcolor()`) for chart decoration, and they use the current font as set with `fontface()` (but not the font size), for text labels. By default, colors in the `ColorSchemes.seaborn_colorblind` colorscheme are used for coloring each series. You can set a background color for the data area of the chart with a keyword; otherwise you'll see the current drawing contents behind the chart.
+
+A chart fits inside a bounding box. You can specify the size and shape of the chart by supplying a bounding box to the `boundingbox` keyword. The default is `BoundingBox(O + (-250, -120), O + (250, 120))`. `aspectratio` controls the ratio of height to width, within the bounding box. A value of 2 makes the plot twice as tall as it is wide.
+
+Supply data to the function:
+
+-  `linechart(y; kwargs...)`
+
+-  `linechart(x, y; kwargs...)`
+
+-  `linechart(f::Function, x; kwargs...)`
+
+where;
+
+- `y` is vector of numbers, a vector of vectors, a matrix (one series per column), a vector of `Points` or `(x, y)` tuples (data values, y increasing upwards), a function, or a vector of functions
+  
+- `x` is a vector of numbers, dates, strings, or a vector per series
 
 Here's an example of a simple chart:
 
@@ -54,11 +123,11 @@ To chart functions, supply them as arguments. For example, `linechart(sin, 0:0.1
 
 Some keywords accept functions (either named or anonymous) as part of the chart specification.
 
-1. `marker = (point, size) -> ...` draws your own marker shape at `point` with `size` as the y value. A vector of such functions applies one to each series.
+1. `marker = (pt, size) -> ...` lets you draw your own marker shape at `pt` with `size` as calculated. A vector of such functions applies one to each series.
 
-2. `markersize = (series, i, x, y) -> radius`, determines that the marker size depends on the value `series[i]`. The function should return the radius of the marker. For example, `markersize=(k, i, x, y) -> 2 + 8y` draws 'bubbles' of the y value.
+2. `markersize = (series, i, x, y) -> radius`, determines that the marker size depends on the value `series, i`. The function should return the radius of the marker. The function `markersize=(k, i, x, y) -> 2 + 8y` passes the value `k` (the series number), `i`, the `i`th number in that series, the `x` value, and the `y` value for each marker. So `2 + 8y` returns a markersize (and by default a circle) 2 + 8 * the `y` value.
 
-3. `pointlabels = (seriesnumber, i, x, y) -> string` displays the calculated string as the label for each point.
+3. `pointlabels = (series, i, x, y) -> string` displays the calculated string as the label for each point.
 
 4. `xformat` and `yformat` accept functions `value -> string` for the tick labels. For date and category axes, the value passed in is the date or category name.
 
@@ -72,11 +141,11 @@ Some keywords accept functions (either named or anonymous) as part of the chart 
 
 `xscale`/`yscale` (`:linear`, `:log10`)
 
-`xflip`, `yflip` to reverse the axis
+`xflip`/`yflip` to reverse the axis
 
 `xticks`/`yticks` (a count, a vector of values or `value => label` pairs, or `:none`)
 
-`xformat`/`yformat` (value -> string)
+`xformat`/`yformat` (value -> string), the text for the ticks 
 
 `xtickangle` rotation of xtick labels, radians
 
@@ -84,18 +153,17 @@ Some keywords accept functions (either named or anonymous) as part of the chart 
 
 `frame` (`:axes`, `:box`, or `:none`)
 
-`zerolines` to draw a line for 0
+`zerolines` to draw a line if x or y is 0
 
 ###  Annotation keywords
 
 `title`
 
-`xlabel`, `ylabel`
+`xlabel`, `ylabel` to label the axes
 
-`legend` (vector of names)
+`legend` (a vector of names)
 
-`legendposition` (`:topright`,
-`:topleft`, `:bottomright`, `:bottomleft`, `:right`)
+`legendposition` (`:topright`, `:topleft`, `:bottomright`, `:bottomleft`, `:right`)
 
 `legendcolor` (the text color, defaults to the current color)
 
@@ -152,17 +220,17 @@ chart = linechart(x, y,
     boundingbox=BoundingBox(Point(-240, -140), Point(240, 140)), 
     title="Damped sine")
 
-# calculate the peak value
+# first calculate the peak value
 peak = argmax(y)
 
-# use `topoint()` in the returned value
+# now use `topoint()` in the returned value
 # to convert the data coordinates of
 # this peak value to 
 # drawing coordinates
 
 p = chart.topoint(x[peak], y[peak])
 
-# now  use this point on the current drawing
+# use this point on the current drawing
 @layer begin
     sethue("tomato")
     setline(1.5)
@@ -187,9 +255,11 @@ Use `prolog` for annotation that should sit behind the data, like shaded bands.
 
 ## Fonts
 
-`linechart()` has keywords to specify the fonts for the title, axis labels, tick labels, legend, and point labels. This uses the Toy API.
+The font selection uses the Toy API. (See the chapter on Text and Fonts for more details.)
 
-If you don't use these keywords, the font recently set by a call to `fontface()` is the default face for all text.
+There are keywords to specify the fonts for the title, axis labels, tick labels, legend, and point labels.
+
+If you don't use these keywords, the font set by the most recent call to `fontface()` is the default face for all text, although sizes will adjust to fit.
 
 The `titlefont`, `axisfont`, `tickfont`, `legendfont`, and `pointlabelfont` keywords set the font just for the single type of text. `axisfont` covers both axis labels.
 
@@ -203,7 +273,7 @@ Each of these five keywords takes the following information:
 
 - a `(face, size)` tuple, such as `("DejaVu Serif", 20)`
 
-Here's an example of font choices.
+Here's an example of (dubious) font choices.
 
 ```julia
 using Luxor, ColorSchemes
@@ -227,7 +297,7 @@ end 600 400 "/tmp/chartfonts.svg"
 
 ## Gallery of examples
 
-This chart s two functions over a range from 0 to 2π.
+This chart shows two functions over a range from 0 to 2π.
 
 ```@example
 using Luxor, ColorSchemes
@@ -290,7 +360,7 @@ linechart(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
 end
 ```
 
-
+Use `xerror` and `yerror` for errors. Add `ColorSchemes.jl` if you want to specify a colorscheme.
 
 ```@example
 using Luxor, ColorSchemes
@@ -326,6 +396,7 @@ using Luxor, ColorSchemes
     )
 end
 ```
+
 `xflip` and `yflip` draw the axis the other way round.
 
 ```@example
@@ -346,16 +417,17 @@ can define your own with a function.
 using Luxor, ColorSchemes
 @drawsvg begin
 background("ivory")
-m = [:circle, :square, :triangle, :invertedtriangle, 
-:cross, :plus, :star]
+m = [:circle, :square, :triangle, :invertedtriangle, :cross, :plus, :star]
 
 linechart([fill(i, 5) for i in 1:7];  
     style = :scatter, 
     marker = m, 
-    markersize = 5, 
+    markersize = 15, 
+    color = ColorSchemes.Peru1,
     title = "markers")
 end
 ```
+
 Custom marker shape:
 
 ```@example
@@ -371,6 +443,7 @@ linechart([fill(i, 5) for i in 1:7];
 end
 ```
 
+
 ```@example
 using Luxor, ColorSchemes, Dates
 @drawsvg begin
@@ -383,9 +456,10 @@ linechart([DateTime(2027, 1, 1, h) for h in 0:23],
 end
 ```
 
-Labels for points can be styled and displayed using keywords and funcions.
+You can control the styling and content for point labels using a function.
 
 ```@example
+using Luxor
 @drawsvg begin
 background("antiquewhite")
 pts = [(cos(a) * a, sin(a) * a) for a in 0:0.5:42]

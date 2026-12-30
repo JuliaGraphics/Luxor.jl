@@ -140,6 +140,12 @@ function run_all_tests()
         include("julia-logo-testing.jl")
     end
 
+    @testset "charts" begin
+        include("linecharts-test.jl")
+        include("barcharts-test.jl")
+        include("barstest.jl")
+    end
+
     @testset "rulers" begin
         include("rulers-test.jl")
     end

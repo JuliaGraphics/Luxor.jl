@@ -4,7 +4,7 @@ using Luxor, Test, Random
 
 Random.seed!(42)
 
-function barfunc1(values, i, lowpos, highpos, barwidth, scaledvalue)
+function mybarfunc1(values, i, lowpos, highpos, barwidth, scaledvalue)
     extremes=extrema(values)
     barnumber=i
     bartotal=sum(values)
@@ -22,7 +22,7 @@ function barfunc1(values, i, lowpos, highpos, barwidth, scaledvalue)
     end
 end
 
-function barfunc2(values, i, lowpos, highpos, barwidth, scaledvalue)
+function mybarfunc2(values, i, lowpos, highpos, barwidth, scaledvalue)
     extremes=extrema(values)
     barnumber=i
     bartotal=sum(values)
@@ -38,7 +38,7 @@ function barfunc2(values, i, lowpos, highpos, barwidth, scaledvalue)
     end
 end
 
-emptylabelfunction(args...) = nothing
+myemptylabelfunction(args...) = nothing
 
 function mylabelfunction(values, i, lowpos, highpos, scaledvalue)
     t = string(values[i])
@@ -84,7 +84,7 @@ function test_barchart(fname)
                 v = rand(1:10, 20)
                 barchart(v,
                     boundingbox=BoundingBox(box(tiles, n)) * 0.8,
-                    labelfunction=emptylabelfunction)
+                    labelfunction=myemptylabelfunction)
             elseif n == 3
                 # a custom label function
                 v = rand(20)
@@ -96,18 +96,18 @@ function test_barchart(fname)
                 v = rand(5:0.1:10, 20)
                 barchart(v,
                     boundingbox=BoundingBox(box(pos, tiles.tilewidth, tiles.tileheight, vertices=true)) * 0.8,
-                    barfunction = barfunc1)
+                    barfunction = mybarfunc1)
             elseif n == 5
                 # another custom barfunction
                 v = rand(-20:2:20, 30)
                 barchart(v,
                     boundingbox=BoundingBox(box(pos, tiles.tilewidth, tiles.tileheight, vertices=true)) * 0.8,
-                    barfunction=barfunc2)
+                    barfunction=mybarfunc2)
             else
                 v = randn(15)
                 barchart(v,
                     boundingbox=BoundingBox(box(pos, tiles.tilewidth, tiles.tileheight, :none)) * 0.8,
-                    barfunction=barfunc2)
+                    barfunction=mybarfunc2)
             end
         end
     end
