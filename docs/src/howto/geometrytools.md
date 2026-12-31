@@ -675,6 +675,39 @@ nothing # hide
 
 ![point crosses bounding box](../assets/figures/bbox4.png)
 
+### Path and stroke extents
+
+[`strokeextents()`](@ref) and [`pathextents()`](@ref) return `BoundingBox`es that enclose the current path's stroke extents and path extents. You can see the difference if lines are very thick - the mitred line joins can make the stroked path occupy a larger area then the path itself.
+
+```@example
+using Luxor, Random
+
+Random.seed!(2)
+@drawsvg begin
+    background("antiquewhite")
+    setline(30)
+    sethue("grey60")
+    setlinejoin(:mitre)
+    move(rand(BoundingBox() * 0.8))
+    line(rand(BoundingBox() * 0.8))
+    line(rand(BoundingBox() * 0.8))
+    line(rand(BoundingBox() * 0.8))
+
+    bbs = strokeextents()
+    bbp = pathextents()
+
+    strokepreserve()
+    sethue("black")
+    setline(2)
+    strokepath()
+
+    sethue("red")
+    box(bbs, :stroke)
+    sethue("green")
+    box(bbp, :stroke)
+end
+```
+
 ## Random points
 
 You can use [`randompointarray`](@ref) to create an array of randomly placed points.

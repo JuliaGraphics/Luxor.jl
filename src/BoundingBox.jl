@@ -4,7 +4,7 @@ mutable struct BoundingBox
 end
 
 function Base.show(io::IO, bbox::BoundingBox)
-    print(io, " ⤡ ", bbox.corner1, " : ", bbox.corner2)
+    return print(io, " ⤡ ", bbox.corner1, " : ", bbox.corner2)
 end
 
 """
@@ -51,7 +51,8 @@ graphic shapes to the current path (eg `box()`, `circle()`,
 shape to the current path as well as returning a bounding box.
 """
 function BoundingBox(;
-    centered = true)
+        centered = true
+    )
     if currentdrawing() == false
         # return a default bounding box of 600×600
         r = BoundingBox(Point(-300, -300), Point(300, 300))
@@ -95,10 +96,11 @@ function BoundingBox(pointlist::Vector{Point})
     end
     return BoundingBox(
         Point(lowx, lowy),
-        Point(highx, highy))
+        Point(highx, highy)
+    )
 end
 
-BoundingBox(pts::NTuple{2,Point}) = BoundingBox(pts...)
+BoundingBox(pts::NTuple{2, Point}) = BoundingBox(pts...)
 
 """
     BoundingBox(str::AbstractString)
@@ -125,9 +127,9 @@ function Base.iterate(bbox::BoundingBox, state)
     if state > 2
         return
     end
-    state == 1 ? (bbox.corner1, state + 1) :
-    state == 2 ? (bbox.corner2, state + 1) :
-    error("this should never happen")
+    return state == 1 ? (bbox.corner1, state + 1) :
+        state == 2 ? (bbox.corner2, state + 1) :
+        error("this should never happen")
 end
 
 Base.last(bbox::BoundingBox) = bbox.corner2
@@ -167,15 +169,15 @@ end
 # basics
 # adding a number to a box makes the box larger all round
 +(z::Number, bb1::BoundingBox) =
-    BoundingBox(bb1.corner1 - Point(z,z), bb1.corner2 + Point(z,z))
+    BoundingBox(bb1.corner1 - Point(z, z), bb1.corner2 + Point(z, z))
 +(bb1::BoundingBox, z::Number) =
-    BoundingBox(bb1.corner1 - Point(z,z), bb1.corner2 + Point(z,z))
+    BoundingBox(bb1.corner1 - Point(z, z), bb1.corner2 + Point(z, z))
 
 # subtracting a number makes the box smaller all round
 -(z::Number, bb1::BoundingBox) =
-    BoundingBox(bb1.corner1 + Point(z,z), bb1.corner2 - Point(z,z))
+    BoundingBox(bb1.corner1 + Point(z, z), bb1.corner2 - Point(z, z))
 -(bb1::BoundingBox, z::Number) =
-    BoundingBox(bb1.corner1 + Point(z,z), bb1.corner2 - Point(z,z))
+    BoundingBox(bb1.corner1 + Point(z, z), bb1.corner2 - Point(z, z))
 
 function (*)(bb::BoundingBox, s::Real)
     c = midpoint(bb...)
@@ -196,23 +198,29 @@ end
 (/)(s::Real, bb::BoundingBox) = bb / s
 
 # modifying with tuples shifts the box in x and y
-+(bb1::BoundingBox, shift::NTuple{2,Real}) =
++(bb1::BoundingBox, shift::NTuple{2, Real}) =
     BoundingBox(
-        Point(
-            bb1.corner1.x + shift[1],
-            bb1.corner1.y + shift[2]),
-        Point(
-            bb1.corner2.x + shift[1],
-            bb1.corner2.y + shift[2]))
+    Point(
+        bb1.corner1.x + shift[1],
+        bb1.corner1.y + shift[2]
+    ),
+    Point(
+        bb1.corner2.x + shift[1],
+        bb1.corner2.y + shift[2]
+    )
+)
 
--(bb1::BoundingBox, shift::NTuple{2,Real}) =
+-(bb1::BoundingBox, shift::NTuple{2, Real}) =
     BoundingBox(
-        Point(
-            bb1.corner1.x - shift[1],
-            bb1.corner1.y - shift[2]),
-        Point(
-            bb1.corner2.x - shift[1],
-            bb1.corner2.y - shift[2]))
+    Point(
+        bb1.corner1.x - shift[1],
+        bb1.corner1.y - shift[2]
+    ),
+    Point(
+        bb1.corner2.x - shift[1],
+        bb1.corner2.y - shift[2]
+    )
+)
 
 # also add/subtract a point to a bounding box shifts the box
 +(bb1::BoundingBox, pt::Point) =
@@ -229,7 +237,8 @@ function +(bb1::BoundingBox, bb2::BoundingBox)
     loy, hiy = sort!(pts, by = a -> a.y, lt = (a, b) -> a < b)[[1, end]]
     return BoundingBox(
         Point(lox.x, loy.y),
-        Point(hix.x, hiy.y))
+        Point(hix.x, hiy.y)
+    )
 end
 
 """
@@ -276,7 +285,8 @@ function Base.convert(::Type{Vector{Point}}, bbox::BoundingBox)
         bbox.corner1,
         Point(bbox.corner2.x, bbox.corner1.y),
         bbox.corner2,
-        Point(bbox.corner1.x, bbox.corner2.y)]
+        Point(bbox.corner1.x, bbox.corner2.y),
+    ]
 end
 
 """
@@ -291,9 +301,11 @@ Define a box using the bounds in `bbox`.
 Use `vertices = true` to return an array of the four corner points: bottom left,
 top left, top right, bottom right.
 """
-function box(bbox::BoundingBox;
-    action = :none,
-    vertices = false)
+function box(
+        bbox::BoundingBox;
+        action = :none,
+        vertices = false
+    )
     if vertices || action == :none
         botleft = Point(bbox.corner1.x, bbox.corner2.y)
         topleft = bbox.corner1
@@ -322,16 +334,20 @@ poly(bbox::BoundingBox, action::Symbol = :none; kwargs...) =
 Make a decorated polygon around the BoundingBox in `bbox`. The vertices are in
 the order: bottom left, top left, top right, and bottom right.
 """
-prettypoly(bbox::BoundingBox, a::Symbol = :none;
+prettypoly(
+    bbox::BoundingBox, a::Symbol = :none;
     action = a,
     close = false,
     reversepath = false,
-    vertexlabels = (n, l) -> ()) =
-    prettypoly(convert(Vector{Point}, bbox),
-        action = action,
-        close = close,
-        reversepath = reversepath,
-        vertexlabels = vertexlabels)
+    vertexlabels = (n, l) -> ()
+) =
+    prettypoly(
+    convert(Vector{Point}, bbox),
+    action = action,
+    close = close,
+    reversepath = reversepath,
+    vertexlabels = vertexlabels
+)
 
 """
     boundingboxesintersect(bbox1::BoundingBox, bbox2::BoundingBox)
@@ -339,10 +355,12 @@ prettypoly(bbox::BoundingBox, a::Symbol = :none;
 
 Return true if the two bounding boxes intersect.
 """
-function boundingboxesintersect(acorner1::Point,
-    acorner2::Point,
-    bcorner1::Point,
-    bcorner2::Point)
+function boundingboxesintersect(
+        acorner1::Point,
+        acorner2::Point,
+        bcorner1::Point,
+        bcorner2::Point
+    )
     minax, maxax = minmax(acorner1.x, acorner2.x)
     minay, maxay = minmax(acorner1.y, acorner2.y)
 
@@ -358,10 +376,12 @@ function boundingboxesintersect(acorner1::Point,
 end
 
 boundingboxesintersect(bbox1::BoundingBox, bbox2::BoundingBox) =
-    boundingboxesintersect(bbox1.corner1,
-        bbox1.corner2,
-        bbox2.corner1,
-        bbox2.corner2)
+    boundingboxesintersect(
+    bbox1.corner1,
+    bbox1.corner2,
+    bbox2.corner1,
+    bbox2.corner2
+)
 
 """
     intersectboundingboxes(bb1::BoundingBox, bb2::BoundingBox)
@@ -377,7 +397,8 @@ function intersectboundingboxes(bb1::BoundingBox, bb2::BoundingBox)
     minby, maxby = minmax(bb2.corner1.y, bb2.corner2.y)
     return BoundingBox(
         Point(max(minax, minbx), max(minay, minby)),
-        Point(min(maxax, maxbx), min(maxay, maxby)))
+        Point(min(maxax, maxbx), min(maxay, maxby))
+    )
 end
 
 """
@@ -582,8 +603,10 @@ end
 Return a random `Point` that lies inside `bbox`.
 """
 Base.rand(bb::BoundingBox) =
-    Point((bb.corner2.x - bb.corner1.x) * rand() + bb.corner1.x,
-        (bb.corner2.y - bb.corner1.y) * rand() + bb.corner1.y)
+    Point(
+    (bb.corner2.x - bb.corner1.x) * rand() + bb.corner1.x,
+    (bb.corner2.y - bb.corner1.y) * rand() + bb.corner1.y
+)
 
 """
     in(pt, bbox::BoundingBox)
@@ -601,13 +624,17 @@ Base.in(pt::Point, bbox::BoundingBox) =
 
 Make a box that is the size of the BoundingBox `bbox` with curved corners.
 """
-function box(bbox::BoundingBox, cornerradii::Array;
-    action = :none)
+function box(
+        bbox::BoundingBox, cornerradii::Array;
+        action = :none
+    )
     centerpoint = boxmiddlecenter(bbox)
     width = boxwidth(bbox)
     height = boxheight(bbox)
-    box(centerpoint, width, height, cornerradii::Array;
-        action = action)
+    return box(
+        centerpoint, width, height, cornerradii::Array;
+        action = action
+    )
 end
 
 """
@@ -616,10 +643,55 @@ end
 
 Make a box that is the size of the BoundingBox `bbox` with curved corners.
 """
-function box(bbox::BoundingBox, cornerradius::Real;
-    action = :none)
-    box(bbox, fill(cornerradius, 4),
-        action = action)
+function box(
+        bbox::BoundingBox, cornerradius::Real;
+        action = :none
+    )
+    return box(
+        bbox, fill(cornerradius, 4),
+        action = action
+    )
+end
+
+"""
+    strokeextents()
+
+
+"""
+function strokeextents()
+    dx1 = Cdouble[0]
+    dx2 = Cdouble[0]
+    dy1 = Cdouble[0]
+    dy2 = Cdouble[0]
+    ccall(
+        (:cairo_stroke_extents, Luxor.Cairo.libcairo),
+        Nothing, (
+            Ptr{Nothing}, Ptr{Cdouble}, Ptr{Cdouble},
+            Ptr{Cdouble}, Ptr{Cdouble},
+        ),
+        Luxor._get_current_cr().ptr, dx1, dy1, dx2, dy2
+    )
+    return BoundingBox(Point(dx1[1], dy1[1]), Point(dx2[1], dy2[1]))
+end
+
+"""
+    pathextents()
+
+"""
+function pathextents()
+    dx1 = Cdouble[0]
+    dx2 = Cdouble[0]
+    dy1 = Cdouble[0]
+    dy2 = Cdouble[0]
+    ccall(
+        (:cairo_path_extents, Luxor.Cairo.libcairo),
+        Nothing, (
+            Ptr{Nothing}, Ptr{Cdouble}, Ptr{Cdouble},
+            Ptr{Cdouble}, Ptr{Cdouble},
+        ),
+        Luxor._get_current_cr().ptr, dx1, dy1, dx2, dy2
+    )
+    return BoundingBox(Point(dx1[1], dy1[1]), Point(dx2[1], dy2[1]))
 end
 
 """
@@ -654,21 +726,14 @@ can stick out quite a bit further than the path.
     box(bbox, :stroke)
 ```
 """
-function currentpathboundingbox(;stroke=false)
+function currentpathboundingbox(; stroke = false)
     dx1 = Cdouble[0]
     dx2 = Cdouble[0]
     dy1 = Cdouble[0]
     dy2 = Cdouble[0]
     if stroke
-        ccall((:cairo_stroke_extents, Luxor.Cairo.libcairo),
-            Nothing, (Ptr{Nothing}, Ptr{Cdouble}, Ptr{Cdouble},
-                Ptr{Cdouble}, Ptr{Cdouble}),
-            Luxor._get_current_cr().ptr, dx1, dy1, dx2, dy2)
+        return strokeextents()
     else
-        ccall((:cairo_path_extents, Luxor.Cairo.libcairo),
-            Nothing, (Ptr{Nothing}, Ptr{Cdouble}, Ptr{Cdouble},
-                Ptr{Cdouble}, Ptr{Cdouble}),
-            Luxor._get_current_cr().ptr, dx1, dy1, dx2, dy2)
+        return pathextents()
     end
-    return BoundingBox(Point(dx1[1], dy1[1]), Point(dx2[1], dy2[1]))
 end

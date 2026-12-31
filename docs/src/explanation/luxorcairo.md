@@ -60,23 +60,46 @@ documentation](https://cairographics.org/documentation/).
 
 ## Adding Cairo functions
 
-If a Cairo function isn't yet supported in Cairo.jl or Luxor.jl, a temporary workround is to add a direct call to the Cairo library in your Luxor script.
+If a Cairo function isn't yet supported in Luxor.jl, a temporary workround is to add a direct call to the Cairo.jl library in your Luxor script.
 
-For example, the Cairo function to return the extents of the current path when stroked ([`cairo_stroke_extents`](https://cairographics.org/manual/cairo-cairo-t.html#cairo-stroke-extents)) isn't yet available in Julia's Cairo.jl, but you can add it with code like this:
+For example, the Cairo function to convert coordinates you use for drawing into coordinates on the output surface after considering the current transformation matrix ([`cairo_user_to_device`](https://www.cairographics.org/manual/cairo-Transformations.html#cairo-user-to-device)) is not currently available Luxor.jl but it is in Cairo.jl. You can add it with code like this:
 
 ```julia
 using Luxor
 
-function stroke_extents()
-    dx1 = Cdouble[0]
-    dx2 = Cdouble[0]
-    dy1 = Cdouble[0]
-    dy2 = Cdouble[0]
-    ccall((:cairo_stroke_extents, Luxor.Cairo.libcairo),
-        Nothing, (Ptr{Nothing}, Ptr{Cdouble}, Ptr{Cdouble},
-            Ptr{Cdouble}, Ptr{Cdouble}),
-        Luxor._get_current_cr().ptr, dx1, dy1, dx2, dy2)
+function usertodevice(p::Point)
+    cr = currentdrawing().cr
+    x = Ref{Cdouble}(p.x)
+    y = Ref{Cdouble}(p.y)
 
-    return BoundingBox(Point(dx1[1], dy1[1]), Point(dx2[1], dy2[1]))
+    ccall((:cairo_user_to_device, Luxor.Cairo.libcairo), Cvoid,
+          (Ptr{Cvoid}, Ref{Cdouble}, Ref{Cdouble}),
+          cr.ptr, x, y)
+
+    return Point(x[], y[])
 end
 ```
+
+and then use it like this:
+
+```julia
+@drawsvg begin
+    background("white")
+    rotate(π/2)
+    scale(.6)
+    translate(100, 30)
+
+    ng = ngon(O, 100, 4, vertices=true)
+    poly(ng, :stroke, close=true)
+    for p in ng
+        @show p, usertodevice(p)
+    end
+end
+
+# (p, usertodevice(p)) = (Point(6.123233995736766e-15, 100.0), Point(222.0, 360.0))
+# (p, usertodevice(p)) = (Point(-100.0, 1.2246467991473532e-14), Point(282.0, 300.0))
+# (p, usertodevice(p)) = (Point(-1.8369701987210297e-14, -100.0), Point(342.0, 360.0))
+# (p, usertodevice(p)) = (Point(100.0, -2.4492935982947064e-14), Point(282.0, 420.0))
+
+```
+In Luxor, this function converts coordinates you use for drawing into coordinates on the output surface. Translation, scaling, and rotation in the current Cairo context affect the result. The function only transforms the point.It doesn’t draw anything or change the transformation matrix.

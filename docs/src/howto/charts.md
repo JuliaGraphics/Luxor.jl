@@ -69,7 +69,7 @@ end
 
 ## Simple line charts
 
-The `linechart()` function adds graphics to the current drawing. They use the current foreground color (as set with `sethue()` or `setcolor()`) for chart decoration, and they use the current font as set with `fontface()` (but not the font size), for text labels. By default, colors in the `ColorSchemes.seaborn_colorblind` colorscheme are used for coloring each series. You can set a background color for the data area of the chart with a keyword; otherwise you'll see the current drawing contents behind the chart.
+The [`linechart()`](@ref) function adds graphics to the current drawing. They use the current foreground color (as set with `sethue()` or `setcolor()`) for chart decoration, and they use the current font as set with `fontface()` (but not the font size), for text labels. By default, colors in the `ColorSchemes.seaborn_colorblind` colorscheme are used for coloring each series. You can set a background color for the data area of the chart with a keyword; otherwise you'll see the current drawing contents behind the chart.
 
 A chart fits inside a bounding box. You can specify the size and shape of the chart by supplying a bounding box to the `boundingbox` keyword. The default is `BoundingBox(O + (-250, -120), O + (250, 120))`. `aspectratio` controls the ratio of height to width, within the bounding box. A value of 2 makes the plot twice as tall as it is wide.
 
@@ -181,7 +181,7 @@ Some keywords accept functions (either named or anonymous) as part of the chart 
 
 `margin`
 
-`fontsize`
+`fontface`, `fontsize`, `titlefont`, `axisfont`, `tickfont`, `legendfont`, and `pointlabelfont`
 
 `background` (color of the data area)
 
@@ -259,11 +259,13 @@ The font selection uses the Toy API. (See the chapter on Text and Fonts for more
 
 There are keywords to specify the fonts for the title, axis labels, tick labels, legend, and point labels.
 
-If you don't use these keywords, the font set by the most recent call to `fontface()` is the default face for all text, although sizes will adjust to fit.
+The `fontface` keyword lets you set the font for all text.
 
-The `titlefont`, `axisfont`, `tickfont`, `legendfont`, and `pointlabelfont` keywords set the font just for the single type of text. `axisfont` covers both axis labels.
+If you don't use this keyword, the font set by the most recent call to `fontface()` will be the default font for all text, although sizes will be adjusted to fit.
 
-Each of these five keywords takes the following information:
+The `titlefont`, `axisfont`, `tickfont`, `legendfont`, and `pointlabelfont` keywords set the font just for that single type of text. `axisfont` covers both axis labels.
+
+The `--font` keywords take the following information:
 
 - `nothing` (the default)
 

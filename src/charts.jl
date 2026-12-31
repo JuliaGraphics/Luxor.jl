@@ -1,9 +1,11 @@
 # barcharts and linecharts
+
 # a ColorScheme provides a list of colors
 # anything else is passed through
 _chart_colors(c::ColorScheme) = c.colors
 _chart_colors(c) = c
 
+# this is the default source of colours
 const _lc_palette = ColorSchemes.seaborn_colorblind.colors
 
 """
@@ -37,6 +39,8 @@ the zero line. `zeroline=false` hides the line drawn at zero when there are nega
 or `:equal` to make one unit of value as long as the width of one bar slot;
 the chart is shrunk, centered, inside `boundingbox` to fit.
 
+### Example
+
 Draw a Fibonacci sequence as a barchart:
 
 ```julia
@@ -47,6 +51,7 @@ fibs = fib.(1:15)
     barchart(fibs, labels=true)
 end
 ```
+
 To control the drawing of the text and bars, define functions that process the
 end points:
 

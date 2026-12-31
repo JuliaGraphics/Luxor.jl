@@ -1,11 +1,12 @@
 # Changelog
 
-## [v4.7] - forthcoming
+## [v4.7] - 2026-12-31
 
 ### Added
 
 - ColorSchemes dependency
-- charts
+- `strokeextents()` `pathextents()`
+- more charts
 
 ### Changed
 
@@ -19,7 +20,7 @@
 - `movepath()`
 - `scalepath()`
 - additional alignment options for `text()`: `hoffset`, `voffset`, `toffset`, and `noffset`
-- currentpathboundingbox(; stroke=false)
+- `currentpathboundingbox()`(; stroke=false)
 
 ### Changed
 
