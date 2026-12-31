@@ -1,9 +1,9 @@
 ![luxor splash image](docs/src/assets/figures/luxor-social-media-preview.png)
 
-| **Documentation**                                  | **Build Status**                          | **Tests and Coverage**          |
-|:--------------------------------------------------:|:-----------------------------------------:|:-------------------------------:|
-| [![][docs-stable-img]][docs-stable-url]            | [![Build Status][ci-img]][ci-url]         | [![][codecov-img]][codecov-url] |
-| [![][docs-development-img]][docs-development-url]  | [![PkgEval][pkgeval-img]][pkgeval-url]    | [![Aqua QA](https://juliatesting.github.io/Aqua.jl/dev/assets/badge.svg)](https://github.com/JuliaTesting/Aqua.jl) |
+| **Documentation**                                  | **Build Status**                          | **Tests and Coverage**          | ** Downloads** | 
+|:--------------------------------------------------:|:-----------------------------------------:|:-------------------------------:|:-------------------------------:
+| [![][docs-stable-img]][docs-stable-url]            | [![Build Status][ci-img]][ci-url]         | [![][codecov-img]][codecov-url] |[![Downloads](https://perf.julialang.org/badges/downloads/Luxor.svg)](https://perf.julialang.org/package/Luxor) |
+| [![][docs-development-img]][docs-development-url]  | [![PkgEval][pkgeval-img]][pkgeval-url]    | [![Aqua QA](https://juliatesting.github.io/Aqua.jl/dev/assets/badge.svg)](https://github.com/JuliaTesting/Aqua.jl) | |
 
 ## Luxor
 
@@ -46,5 +46,8 @@ Luxor isn't interactive: for building interactivity, look at [Pluto.jl](https://
 [ci-img]: https://github.com/cormullion/Luxor.jl/workflows/CI/badge.svg
 [ci-url]: https://github.com/cormullion/Luxor.jl/actions?query=workflow%3ACI
 
-[pkgeval-img]: https://juliaci.github.io/NanosoldierReports/pkgeval_badges/L/Luxor.svg
-[pkgeval-url]: https://juliaci.github.io/NanosoldierReports/pkgeval_badges/L/Luxor.html
+[pkgeval-img]: https://perf.julialang.org/badges/pkgeval/Luxor.svg
+[pkgeval-url]: https://perf.julialang.org/?tab=eco-pkgeval&pkg=Luxor
+
+
+[![Downloads](https://perf.julialang.org/badges/downloads/Luxor.svg)](https://perf.julialang.org/package/Luxor)
